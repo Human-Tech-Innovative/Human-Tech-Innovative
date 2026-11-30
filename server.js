@@ -678,7 +678,7 @@ async function seedDefaults() {
     ['warehouses', 'WIP', { code: 'WIP', name: 'Shop Floor (WIP)', type: 'Work in Progress', location: '' }],
     ['warehouses', 'FG', { code: 'FG', name: 'Finished Goods Store', type: 'Finished Goods', location: '' }],
     ['warehouses', 'REJ', { code: 'REJ', name: 'Rejection & Scrap', type: 'Rejected / Scrap', location: '' }],
-    ['settings', 'company', { name: process.env.COMPANY_NAME || 'Gopin Semicon Private Limited', legal: process.env.COMPANY_NAME || 'Gopin Semicon Private Limited', fy: 'April', shiftStart: '09:00', weeklyOff: 'Sunday' }],
+    ['settings', 'company', { name: process.env.COMPANY_NAME || 'Human Tech Innovative Technology', legal: process.env.COMPANY_NAME || 'Human Tech Innovative Technology', fy: 'April', shiftStart: '09:00', weeklyOff: 'Sunday' }],
   ];
   for (const [c, id, d] of seed) await db.q("INSERT INTO docs (collection,id,data,updated_by) VALUES ($1,$2,$3,'setup') ON CONFLICT DO NOTHING", [c, id, d]);
   console.log('Added standard units, warehouses and company name.');
@@ -711,7 +711,7 @@ async function seedItemTypes() {
     await ensureAdmin();
     await seedDefaults();
     await seedItemTypes();
-    server.listen(PORT, () => console.log(`Gopin Semicon ERP running on http://localhost:${PORT}`));
+    server.listen(PORT, () => console.log(`ERP running on http://localhost:${PORT}`));
   } catch (e) {
     console.error('Could not start:', e.message);
     process.exit(1);

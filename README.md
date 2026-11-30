@@ -20,7 +20,7 @@ Apne server aur apne database par chalne wala manufacturing ERP.
 | | Minimum |
 |---|---|
 | Server | Ubuntu 22.04 / 24.04 VPS, 2 GB RAM, 20 GB disk (AWS Lightsail, DigitalOcean, Hostinger VPS, E2E Networks — koi bhi) |
-| Domain | Ek subdomain, jaise `erp.gopinsemicon.com` (HTTPS ke liye) |
+| Domain | Ek subdomain, jaise `erp.example.com` (HTTPS ke liye) |
 | Software | Docker + Docker Compose (Step 3 mein install hota hai) |
 
 Sirf office ke andar (LAN par) chalana ho to koi bhi Windows/Linux PC jisme Docker Desktop ho, wo bhi chalega. Section 6 dekhein.
@@ -90,7 +90,7 @@ docker compose logs -f app      # "ERP running" dikhe to Ctrl+C dabayein
 1. Apne domain provider (GoDaddy, Hostinger, etc.) mein **A record** banayein: `erp` → `YOUR_SERVER_IP`.
 2. Server par Nginx set karein:
    ```bash
-   sed -i 's/erp.gopinsemicon.com/erp.YOURDOMAIN.com/g' deploy/nginx-erp.conf
+   sed -i 's/erp.example.com/erp.YOURDOMAIN.com/g' deploy/nginx-erp.conf
    cp deploy/nginx-erp.conf /etc/nginx/sites-available/erp
    ln -s /etc/nginx/sites-available/erp /etc/nginx/sites-enabled/erp
    nginx -t && systemctl reload nginx
@@ -198,7 +198,7 @@ ERP ek installable app (PWA) hai. Phone par ye home screen icon se full screen m
 **Android (Chrome)**
 1. `https://erp.YOURDOMAIN.com` kholein aur sign in karein.
 2. Upar **Install app** button dabayein. Ya Chrome menu ⋮ → **Install app / Add to Home screen** chunein.
-3. Home screen par **Gopin ERP** icon aa jaayega. Icon ko long-press karne par shortcuts milte hain: GRN, Dispatch, Gate Pass, Stock.
+3. Home screen par **Human Tech** icon aa jaayega. Icon ko long-press karne par shortcuts milte hain: GRN, Dispatch, Gate Pass, Stock.
 
 **iPhone / iPad (Safari)**
 1. Safari mein ERP kholein.

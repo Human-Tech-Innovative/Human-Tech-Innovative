@@ -11,7 +11,7 @@ const { COLLECTIONS } = require('../roles');
   const file = process.argv[2];
   if (!file) { console.error('Usage: npm run restore -- path/to/backup.json'); process.exit(1); }
   const backup = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (backup.app !== 'gopin-erp' || !Array.isArray(backup.docs)) { console.error('This is not a Gopin ERP backup file.'); process.exit(1); }
+  if (!['Human Tech', 'gopin-erp'].includes(backup.app) || !Array.isArray(backup.docs)) { console.error('This is not an ERP backup file.'); process.exit(1); }
   await db.init();
   const client = await db.pool.connect();
   let n = 0;
