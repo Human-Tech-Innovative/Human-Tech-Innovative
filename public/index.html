@@ -2686,8 +2686,9 @@ const hubIc=k=>`<svg class="hic" viewBox="0 0 24 24" aria-hidden="true">${HUB_IC
 function nextOcc(md){const t=today(),y=+t.slice(0,4);let d=`${y}-${md}`;if(md==='02-29'&&!(y%4===0&&(y%100||y%400===0)))d=`${y}-02-28`;if(d<t)d=`${y+1}-${md==='02-29'?'02-28':md}`;return d}
 function myApprovals(){return Object.keys(APPR_DOCS).flatMap(v=>list(v).filter(d=>flowOn(v)&&d.appr?(d.status==='Pending Approval'&&canApproveNow(v,d))
   :canAppr(v)&&(['prs','mrs','mtrs','lvapps','compoffs','eops','resigns','claims','mprs'].includes(v)?d.status==='Pending Approval':d.status===APPR_DOCS[v].draft[0])).map(d=>({v,l:APPR_LABEL[v],d})))}
-// next self punch for today: Out after an open In, else In (one punch per tap)
-function selfPunchNext(code,d){const r=list('punches').filter(p=>p.emp===code&&(normD(p.date)||p.date)===d).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))||String(a.outTime||a.inTime||'').localeCompare(String(b.outTime||b.inTime||''))),l=r[r.length-1];return l&&l.inTime&&!l.outTime?'out':'in'}
+// next self punch for today: Out if the latest time of the day (manual, machine or app entry) is an In, else In
+function selfPunchNext(code,d){let last=-1,next='in';for(const p of list('punches')){if(p.emp!==code||(normD(p.date)||p.date)!==d)continue;
+ const i=tmin(p.inTime),o=tmin(p.outTime);if(i!=null&&i>last){last=i;next='out'}if(o!=null){const x=i!=null&&o<i?o+1440:o;if(x>=last){last=x;next='in'}}}return next}
 function homeHTML(){st.hub=st.hub||{emp:'all',circ:'Circular',days:'bday'};const H=st.hub,t=today(),me0=myEmp(),e=get('employees',me0),ctx=attCtx();
  let top;if(e){const sh=empShift(e,t),pd=punchDay(e.code,t),y=t.slice(0,4);const bal=list('leavetypes').filter(x=>x.active!==false).reduce((s,x)=>{const b=leaveBal(e.code,x.code,y);return s+(b.limited?Math.max(0,b.balance):0)},0);
   const diff=pd&&pd.i!=null?pd.i-tmin(sh.start):null;

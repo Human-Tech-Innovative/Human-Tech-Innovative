@@ -363,11 +363,18 @@ app.post('/api/me/punch', auth, async (req, res, next) => {
     const now = new Date(), parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(p => [p.type, p.value]));
     const date = `${parts.year}-${parts.month}-${parts.day}`, time = `${parts.hour}:${parts.minute}`;
     const { rows: pr } = await db.q("SELECT data FROM docs WHERE collection='punches' AND data->>'emp'=$1 AND data->>'date'=$2", [emp.code, date]);
-    const last = pr.map(r => r.data).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')) || String(a.outTime || a.inTime || '').localeCompare(String(b.outTime || b.inTime || ''))).pop();
-    const next = last && last.inTime && !last.outTime ? 'out' : 'in';
+    // Manual and machine entries have no `at`, so decide In / Out from the punch times themselves.
+    const mins = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? m[1] * 60 + +m[2] : null; };
+    let latest = -1, next = 'in';
+    for (const { data: p } of pr) {
+      const i = mins(p.inTime), o = mins(p.outTime);
+      if (i != null && i > latest) { latest = i; next = 'out'; }
+      if (o != null) { const x = i != null && o < i ? o + 1440 : o; if (x >= latest) { latest = x; next = 'in'; } }
+    }
+    const lastAt = pr.map(r => r.data.at).filter(Boolean).sort().pop();   // time of the last app punch
     const want = String(req.body?.kind || '');
     if (want && want !== next) return res.status(409).json({ error: next === 'out' ? 'You have already punched in — punch out next.' : 'You have already punched out — punch in next.', next });
-    if (last?.at && now - new Date(last.at) < 60e3) return res.status(429).json({ error: 'You just punched. Wait a minute before the next punch.' });
+    if (lastAt && now - new Date(lastAt) < 60e3) return res.status(429).json({ error: 'You just punched. Wait a minute before the next punch.' });
     const id = `SP-${emp.code}-${date}-${parts.hour}${parts.minute}${parts.second}`;
     const data = { id, emp: emp.code, date, [next === 'in' ? 'inTime' : 'outTime']: time, source: 'Self (App)', remarks: `Punch ${next} marked by the employee`, at: now.toISOString() };
     await db.q('INSERT INTO docs (collection,id,data,updated_at,updated_by) VALUES ($1,$2,$3,now(),$4)', ['punches', id, data, req.user.id]);
