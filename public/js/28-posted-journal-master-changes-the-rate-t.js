@@ -1,9 +1,0 @@
-/* ---------- posted journal: Master changes the rate; the stock entries follow ---------- */
-const uomCol=c=>!!c.lines?.some(f=>f.k==='item')&&!c.lines.some(f=>f.k==='uom');
-const showAmt=c=>!!(c.total||c.gst||(c.lines?.some(f=>f.k==='qty')&&c.lines?.some(f=>f.k==='rate')));
-function openRates(){const d=st.draft,rows=(d.lines||[]).map((l,i)=>{const it=get('items',l.item)||{};return `<tr><td>${i+1}</td><td>${esc(it.name||l.item||'')}<div class="muted">${esc(l.item||'')}</div></td><td>${esc(it.uom||l.uom||'')}</td><td class="num">${q3(l.qty)}</td><td class="num"><input type="number" step="0.01" min="0" data-crl="${i}" value="${esc(l.rate??'')}" aria-label="Rate line ${i+1}" style="width:110px;text-align:right"></td><td class="num" data-crt="${i}">${fmt(n(l.qty)*n(l.rate))}</td></tr>`}).join('');
- modal(`<h2>Change rates — ${esc(d.no)}</h2><p class="muted">Master role only. The new rate goes to this journal and to its stock entries. Quantities are not changed.</p><div class="tablewrap"><table class="lines"><thead><tr><th>#</th><th>Item</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" class="num"><b>Total</b></td><td class="num"><b id="crTot">${fmt((d.lines||[]).reduce((s,l)=>s+n(l.qty)*n(l.rate),0))}</b></td></tr></tfoot></table></div><div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" data-act="dochrate">Save rates</button></div>`)}
-document.addEventListener('input',e=>{const i=e.target.dataset?.crl;if(i==null||st.view!=='journals')return;const q=n(st.draft.lines[+i].qty);
- const cell=document.querySelector(`[data-crt="${i}"]`);if(cell)cell.textContent=fmt(q*n(e.target.value));
- const tot=[...document.querySelectorAll('[data-crl]')].reduce((s,el)=>s+n(st.draft.lines[+el.dataset.crl].qty)*n(el.value),0),t=document.getElementById('crTot');if(t)t.textContent=fmt(tot)});
-
