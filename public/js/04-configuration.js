@@ -266,7 +266,7 @@ const ENT={
   {k:'po',l:'Purchase Order',t:'ref',r:'pos',req:1,when:d=>d.against!=='Direct',flt:p=>['Approved','Partially Received'].includes(p.status)},
   {k:'supplier',l:'Supplier',t:'ref',r:'suppliers',req:1,roIf:d=>d.against!=='Direct',flt:s=>s.active!==false},
   {k:'pos',l:'Supplier State',t:'sel',o:[...STATE_N,IMPORT_ST],ro:1},
-  {k:'boe',l:'Bill of Entry (import)',t:'ref',r:'boes',when:d=>d.pos===IMPORT_ST||!!d.boe,roIf:d=>!!d.no&&d.status!=='Draft',editAfter:grnOpen,flt:(b,d)=>b.status==='Final'&&b.supplier===d.supplier&&(b.no===d.boe||boePending(b,d.no)>0)},
+  {k:'boe',l:'Bill of Entry (required for import supplier)',t:'ref',r:'boes',when:d=>d.pos===IMPORT_ST||!!d.boe,roIf:d=>!!d.no&&d.status!=='Draft',editAfter:grnOpen,flt:(b,d)=>b.status==='Final'&&b.supplier===d.supplier&&(b.no===d.boe||boePending(b,d.no)>0)},
   {k:'wh',l:'Receiving Warehouse',t:'ref',r:'warehouses',req:1},
   {k:'docType',l:'Reference Document',t:'sel',o:['Tax Invoice','Delivery Challan','Bill of Entry','Other'],def:'Tax Invoice',editAfter:grnOpen},
   {k:'invNo',l:'Document No. (Invoice / Challan)',req:1,editAfter:grnOpen},{k:'invDate',l:'Document Date',t:'date',editAfter:grnOpen},

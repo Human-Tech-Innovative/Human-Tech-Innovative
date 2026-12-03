@@ -103,6 +103,7 @@ const ACT={
    boeStamp(d);d.status='Final'},
   reopen:d=>{if(list('grns').some(g=>g.boe===d.no&&g.status!=='Cancelled'))fail('A GRN is already linked to this Bill of Entry.');d.status='Draft'}},
  grns:{post:async d=>{const direct=d.against==='Direct';let po=null;
+  if(d.pos===IMPORT_ST&&!d.boe)fail('Import supplier: select the Bill of Entry first — each item’s landed cost is taken from it.');
   if(d.boe)grnBoeCheck(d);
   if(direct){if(!get('suppliers',d.supplier))fail('Select the supplier.');for(const l of d.lines)if(n(l.qty)>0&&!(n(l.rate)>0))fail(`${l.item}: enter the rate.`)}
   else{po=get('pos',d.po);if(!po)fail('Purchase order not found.');if(!['Approved','Partially Received'].includes(po.status))fail(`${po.no} is ${po.status}; only approved POs can be received.`)}
