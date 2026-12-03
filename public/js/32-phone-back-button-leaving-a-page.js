@@ -9,7 +9,7 @@ function draftDirty(){const d=st.draft;if(!d||!ENT[st.view]||st.snap==null||JSON
 function ovOpen(){return !!(($('#launcher')&&!$('#launcher').hidden)||ssOpen||!$('#modal').hidden||st.menu||$('#nav').classList.contains('open')||(st.draft&&me.id))}
 function ovSync(){if(!me.id)return;if(ovOpen()){if(!history.state?.gsov){history.pushState({gsov:1},'');OV.url=location.href}}
  else if(history.state?.gsov&&!OV.pend&&!OV.ign){OV.pend=1;setTimeout(()=>{OV.pend=0;if(!OV.ign&&!ovOpen()&&history.state?.gsov){OV.ign++;history.back()}},0)}}
-function askLeave(go){const L0=$("#launcher");if(L0&&!L0.hidden){L0.hidden=true;document.body.classList.remove("lnch-open")}modal(`<h2>Discard unsaved changes?</h2><p class="muted">You changed this form but haven’t saved it. If you leave now, those changes are lost.</p><div class="acts"><button class="btn" data-act="mclose">Keep editing</button><button class="btn pri" style="background:var(--bad)" data-act="doleave">Discard</button></div>`);OV.go=go}
+function askLeave(go){const L0=$("#launcher");if(L0&&!L0.hidden){L0.hidden=true;document.body.classList.remove("lnch-open")}modal(`<h2>Discard unsaved changes?</h2><p class="muted">You changed this form but haven’t saved it. If you leave now, those changes are lost.</p><div class="acts"><button class="btn" data-act="mclose" data-def="1">Keep editing</button><button class="btn pri" style="background:var(--bad)" data-act="doleave">Discard</button></div>`);OV.go=go}
 function leaveForm(){st.draft=null;st.snap=null;render();scrollTo(0,0)}
 function closeTop(){
  if($('#launcher')&&!$('#launcher').hidden){closeLauncher();return}

@@ -239,3 +239,32 @@ function shrinkLogo(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);let u=cv.toDataURL('image/png');
   if(u.length>350000){const c2=document.createElement('canvas');c2.width=w;c2.height=h;const g=c2.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);u=c2.toDataURL('image/jpeg',.85)}ok(u)};img.src=rd.result};rd.readAsDataURL(file)})}
 
+
+/* ---------- keyboard: Enter / Tab move field to field; dialogs work without the mouse ----------
+   Enter on a field moves to the next field of the form (or dialog). Tab cycles inside an open dialog.
+   Enter on a dialog with no field focused presses its default button (data-def, else the first button).
+   Esc still closes dialogs. Search boxes, list buttons and the Save button keep their own Enter. */
+function kbVisible(el){return el.offsetParent!==null||getComputedStyle(el).position==='fixed'}
+function kbFields(scope){return [...scope.querySelectorAll('input:not([type=hidden]),textarea,select,button.ss')].filter(el=>el.tabIndex>=0&&!el.disabled&&!el.readOnly&&!el.closest('.sspop')&&kbVisible(el)&&!(el.type==='search')&&!/search/i.test(el.placeholder||''))}
+function kbMove(from,back){const m=$('#modal'),scope=from.closest('#modal')?m:$('#view');if(!scope)return false;const els=kbFields(scope),i=els.indexOf(from),nx=els[i+(back?-1:1)];if(!nx)return false;nx.focus();if(nx.tagName==='INPUT'&&/^(text|number|date|search|)$/.test(nx.type))try{nx.select()}catch(e){}return true}
+function kbDefault(m){const b=m.querySelector('.dlg [data-def]')||m.querySelector('.dlg .pri')||m.querySelector('.dlg button:not([disabled])');if(b){b.click();return true}return false}
+document.addEventListener('keydown',e=>{
+ const m=$('#modal'),inModal=!!m&&!m.hidden;
+ if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&!BUSY.n){
+  const t=e.target;
+  if(inModal&&(!t||t===document.body||(t.closest&&t.closest('.dlg')&&!/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(t.tagName)))){e.preventDefault();kbDefault(m);return}
+  if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT')&&!t.closest('.sspop')&&!/^(file|button|submit|reset)$/.test(t.type)&&(inModal?m.contains(t):!!t.closest('#view'))){
+   e.preventDefault();if(!kbMove(t,false)&&inModal)kbDefault(m)}
+ }
+ if(e.key==='Tab'&&inModal&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+  const els=[...m.querySelectorAll('input,select,textarea,button,a[href]')].filter(el=>!el.disabled&&el.tabIndex>=0&&kbVisible(el));
+  if(!els.length)return;const i=els.indexOf(document.activeElement),last=els.length-1;
+  if(!e.shiftKey&&(i===last||i<0)){e.preventDefault();els[0].focus()}
+  else if(e.shiftKey&&(i<=0)){e.preventDefault();els[last].focus()}
+ }
+});
+// Enter on a searchable dropdown's search box picks the item; then go on to the next field
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('ssq')&&!ssOpen&&document.activeElement?.classList.contains('ss'))kbMove(document.activeElement,false)});
+// dialog opens with focus on its first field, or on its default button
+const _modal0=modal;
+modal=function(h){_modal0(h);const m=$('#modal');if(!m)return;const fs=kbFields(m);if(fs.length){fs[0].focus();return}const b=m.querySelector('.dlg [data-def]')||m.querySelector('.dlg .pri')||m.querySelector('.dlg button:not([disabled])');b&&b.focus()};
