@@ -73,6 +73,17 @@ async function grnSyncQc(x){
    if(!e||e.ref!==nq.no)continue;const k=Number(String(id).split('-').pop()),line=nq.lines?.[k];if(!line)continue;
    await put('ledger',id,{...e,batch:line.batch||'',rate:n(line.rate),value:+(n(e.qty)*n(line.rate)).toFixed(2)})}}
 }
+// Batch expiry changed (stock journal, qty 0 line): every ledger row and every document line of that batch takes the new expiry.
+const BATCH_DOCS=['grns','mins','mrets','mtns','dispatches','sinv','pinv','qcs','journals','rgprets','gatepasses'];
+async function batchExpiryPropagate(item,batch,sup,exp){
+ const same=(x)=>x&&x.item===item&&String(x.batch||'').trim()===batch&&(!sup||!(x.sup||x.supplier)||(x.sup||x.supplier)===sup);
+ let rows=0,docs=0;
+ for(const [id,e] of Object.entries(S.ledger||{}))if(same(e)&&(e.exp||'')!==exp){await put('ledger',id,{...e,exp});rows++}
+ for(const c of BATCH_DOCS)for(const d of list(c)){
+  let ch=false;const ls=(d.lines||[]).map(l=>{if(same(l)&&(l.exp||'')!==exp){ch=true;return {...l,exp}}return l});
+  if(ch){await put(c,sid(d.no||d.id),{...d,lines:ls});docs++}}
+ return {rows,docs};
+}
 async function txRollback(){const log=(TXLOG||[]).reverse();TXLOG=null;for(const e of log){try{if(e.prev)await _put0(e.c,e.id,e.prev);else await _del0(e.c,e.id)}catch(x){}}}
 // transfer: take the moved qty back off the request before the transfer is posted again
 // take back, from the linked request / order, what this entry added when it was posted (same allocation rule as the post)

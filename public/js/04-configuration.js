@@ -386,7 +386,7 @@ const ENT={
  journals:{title:'Stock Journal',one:'Stock Journal',key:'no',pre:'SJ',txn:1,imp:1,mod:'stores',edit:['Draft','Rejected'],fields:[
   {k:'no',l:'Journal Number',t:'ro'},{k:'date',l:'Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},{k:'wh',l:'Warehouse',t:'ref',r:'warehouses',req:1},
   {k:'reason',l:'Reason',t:'sel',o:['Opening Stock','Stock Adjustment','Physical Count','Scrap Write-off'],req:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'supplier',l:'Supplier',t:'ref',r:'suppliers'},{k:'qty',l:'Qty (+ in / − out)',t:'num',req:1},{k:'rate',l:'Rate (₹)',t:'num'},{k:'batch',l:'Batch / Lot No.'},{k:'exp',l:'Expiry',t:'date'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'supplier',l:'Supplier',t:'ref',r:'suppliers'},{k:'qty',l:'Qty (+ in / − out)',t:'num',req:1},{k:'rate',l:'Rate (₹)',t:'num'},{k:'batch',l:'Batch / Lot No.'},{k:'exp',l:'Expiry (qty 0 = change this batch’s expiry everywhere)',t:'date'}],
   cols:['no','date','wh','reason','status']},
  gatepasses:{title:'Material Gate Pass (RGP / NRGP)',one:'Material Gate Pass',key:'no',pre:'GP',txn:1,imp:1,mod:'stores',edit:['Draft','Rejected'],fields:[
   {k:'no',l:'Gate Pass No.',t:'ro',val:d=>d.no||`${genNo('gatepasses',d)} (given on save)`},{k:'date',l:'Date',t:'date',req:1,def:today},

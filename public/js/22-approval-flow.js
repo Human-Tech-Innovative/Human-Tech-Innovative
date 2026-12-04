@@ -222,7 +222,8 @@ const ACT={
   mkinv:d=>{openNew('sinv',{dn:d.no});return 'nav'}},
  journals:{post:async d=>{const out={};for(const l of d.lines)if(n(l.qty)<0){const k=l.item+'|'+(l.batch||'').trim()+'|'+(l.supplier||'');out[k]=(out[k]||0)-n(l.qty)}
   for(const [k,q] of Object.entries(out)){const [it,b,sp]=k.split('|');if(!isStocked(it))continue;const have=batchQty(it,d.wh,b,sp);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}${sp?' from '+sp:''}: only ${q3(have)} in ${d.wh}.`)}
-  let k=0;for(const [i,l] of d.lines.entries()){const q=n(l.qty);if(!q)continue;
+  let k=0;for(const [i,l] of d.lines.entries()){const q=n(l.qty);
+   if(!q){if(!l.item)continue;const b=String(l.batch||'').trim();if(!b||!l.exp)fail(`${l.item}: to update expiry enter the batch and the new expiry (qty 0).`);await batchExpiryPropagate(l.item,b,l.supplier||'',l.exp);continue}
    if(q>0){if(isTracked(l.item)&&!String(l.batch||'').trim())l.batch=`${d.no}-${i+1}`;if(!l.exp&&l.batch)l.exp=expFor(l.item,d.date);
     await addLedger([{id:'SJ-'+d.no+'-'+(k++),date:d.postDate||d.date,type:d.reason,ref:d.no,item:l.item,wh:d.wh,qty:q,rate:n(l.rate)||n(get('items',l.item)?.stdCost),party:l.supplier||'',sup:l.supplier||'',batch:String(l.batch||'').trim(),exp:l.exp||''}])}
    else{const rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,d.wh,-q,String(l.batch||'').trim(),l.supplier||'');await addLedger(al.map(a=>({id:'SJ-'+d.no+'-'+(k++),date:d.postDate||d.date,type:d.reason,ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate,party:a.sup||'',batch:a.batch,sup:a.sup,exp:a.exp})))}}
