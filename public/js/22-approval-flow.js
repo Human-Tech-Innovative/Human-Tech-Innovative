@@ -337,3 +337,36 @@ function onLine(v,k,l){if(v==='routings'&&k==='process'){const w=wcsFor(l.proces
  if(k==='item'){const it=get('items',l.item);if(v==='grns'){l.hsn=it?.hsn||'';l.gst=it?.gst??'';if(!st.draft?.boe)l.rate=it?.stdCost??''}if(['prs','pos','journals'].includes(v))l.rate=it?.stdCost??'';if(v==='sos')l.rate=it?.salePrice??'';
  if(v==='gatepasses'&&it){l.desc=it.name;l.uom=it.uom}}}
 
+
+/* ---------- store documents: printable note for each transaction (GRN, transfer, issue, return, journal, QC, request, dispatch, RGP return) ---------- */
+const TXPRINT={grns:'GOODS RECEIPT NOTE (GRN)',mtns:'MATERIAL TRANSFER NOTE',mins:'MATERIAL ISSUE NOTE',mrets:'MATERIAL RETURN NOTE',mrs:'MATERIAL REQUEST NOTE',journals:'STOCK JOURNAL VOUCHER',qcs:'QC INSPECTION REPORT',dispatches:'DISPATCH NOTE',rgprets:'RGP RETURN NOTE'};
+const TX_SKIP=['no','status','log','lines','appr','createdBy','approvedBy','approvedName','postDate','ts'];
+function txRefName(f,v){const r=f.r&&get(f.r,v);return r?(r.name||''):''}
+function txVal(f,v){if(v===''||v==null)return '';if(f.t==='bool')return v?'Yes':'No';if(f.t==='date')return fmtD(v);if(f.t==='num')return q3(v);const nm=txRefName(f,v);return esc(v)+(nm?` <span class="muted">${esc(nm)}</span>`:'')}
+function txPrint(v,d){
+ const co=company,title=TXPRINT[v]||ENT[v]?.one||ENT[v]?.title||'Document',E=ENT[v]||{};
+ const head=(E.fields||[]).filter(f=>!TX_SKIP.includes(f.k)&&!f.calc&&f.t!=='lines'&&String(d[f.k]??'')!=='').map(f=>`<div>${esc(f.l)}: <b>${txVal(f,d[f.k])}</b></div>`).join('');
+ const cols=(E.lines||[]).filter(f=>!['scode','avail'].includes(f.k));
+ const numK=f=>f.t==='num'||['qty','accepted','rejected','rate','amount','value'].includes(f.k)||f.calc&&/amt|value|qty/i.test(f.l||'');
+ const cell=(f,l)=>{let x=f.calc?(()=>{try{return f.calc(d,l)}catch(e){return ''}})():l[f.k];if(x===''||x==null)return '';return f.t==='ref'?txRefName(f,x)?`${esc(x)}<div style="font-size:11px;color:#555">${esc(txRefName(f,x))}</div>`:esc(x):numK(f)?(f.t==='num'||!isNaN(+x)&&x!==''?q3(x):esc(x)):esc(f.t==='date'?fmtD(x):x)};
+ const sums={};
+ const rows=(d.lines||[]).filter(l=>l.item||l.desc||n(l.qty)).map((l,i)=>{cols.forEach(f=>{if(numK(f)){const x=f.calc?(()=>{try{return +f.calc(d,l)||0}catch(e){return 0}})():n(l[f.k]);if(['qty','accepted','rejected','value','amount'].includes(f.k)||/qty|amt|value/i.test(f.l||''))sums[f.k]=(sums[f.k]||0)+x}});
+  return `<tr><td>${i+1}</td>${cols.map(f=>`<td${numK(f)?' class="r"':''}>${cell(f,l)}</td>`).join('')}</tr>`}).join('');
+ const foot=cols.length?`<tfoot><tr><td></td>${cols.map((f,i)=>{const s=sums[f.k];return `<td${numK(f)?' class="r"':''}><b>${i===0?'Total':''}${s!=null&&i>0?q3(s):''}</b></td>`}).join('')}</tr></tfoot>`:'';
+ const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)} ${esc(d.no)}</title><style>body{font:12px/1.45 'Segoe UI',system-ui,sans-serif;color:#111;margin:22px}h1{font-size:17px;margin:0}
+ .t{text-align:center;font-weight:bold;letter-spacing:.08em;border:1px solid #333;border-bottom:0;padding:6px;font-size:14px}.box{border:1px solid #333;padding:8px}.g{display:grid;grid-template-columns:1fr 1fr}.g>.box+.box{border-left:0}
+ table{width:100%;border-collapse:collapse;margin-top:-1px}th,td{border:1px solid #333;padding:5px 6px;vertical-align:top}th{background:#eee;font-size:11px;text-transform:uppercase}.r{text-align:right}
+ .sig{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #333;border-top:0}.sig div{padding:40px 6px 6px;text-align:center;font-size:11px;border-left:1px solid #333}.sig div:first-child{border-left:0}@media print{body{margin:8mm}}</style></head><body>
+ <div class="t">${esc(title)}</div>
+ <div class="g"><div class="box">${co.logo?`<img src="${esc(co.logo)}" alt="" style="float:right;max-height:50px;max-width:160px">`:''}<h1>${esc(co.legal||co.name||'')}</h1><div>${esc(co.address||'').replace(/\n/g,'<br>')}</div>${co.gstin?`<div>GSTIN: ${esc(co.gstin)}</div>`:''}</div>
+ <div class="box"><div>No. <b>${esc(d.no||'')}</b></div><div>Date: <b>${esc(fmtD(d.date))}</b></div><div>Status: <b>${esc(d.status||'')}</b></div></div></div>
+ ${head?`<div class="box" style="border-top:0">${head}</div>`:''}
+ <table><thead><tr><th>#</th>${cols.map(f=>`<th${numK(f)?' class="r"':''}>${esc(f.l)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+1}">No lines</td></tr>`}</tbody>${foot}</table>
+ ${d.remarks?`<div class="box" style="border-top:0">Remarks: ${esc(d.remarks)}</div>`:''}
+ <div class="sig"><div>Prepared by<br><b>${esc(d.createdBy?nameOf(d.createdBy):'')}</b></div><div>Issued / Received by</div><div>Checked by</div><div>Approved by<br><b>${esc(d.approvedName||(d.approvedBy?nameOf(d.approvedBy):''))}</b></div></div></body></html>`;
+ printDoc(html,sid(d.no||v)+'.html','txn');
+}
+// Print action on every store document
+FLOWACT.txprint=(d,v)=>{txPrint(v,d);return 'stay'};
+const _wfFor0=wfFor;
+wfFor=function(v,d){const l=_wfFor0(v,d);return TXPRINT[v]&&d.no?[...l,['txprint','Print '+(TXPRINT[v].split(' (')[0].toLowerCase()),'v']]:l};
