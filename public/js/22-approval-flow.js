@@ -316,7 +316,7 @@ function onField0(v,k,d){
  if(v==='boes'&&k==='po'){const p=get('pos',d.po);if(p){d.supplier=p.supplier;if(!(d.lines||[]).some(l=>l.item))d.lines=(p.lines||[]).map(l=>({item:l.item,hsn:get('items',l.item)?.hsn||'',qty:n(l.qty)-n(l.recv),rate:'',...Object.fromEntries(BOE_DUTY.map(([f])=>[f,d[f+'D']??''])),...(get('items',l.item)?.gst!=null&&get('items',l.item)?.gst!==''?{igst:get('items',l.item).gst}:{})})).filter(l=>l.qty>0)}return 1}
  if(v==='grns'&&k==='boe'&&d.status==='Posted'){const old=get('grns',sid(d.no))||{};if(!d.boe){d.boe=old.boe||'';toast('A linked Bill of Entry can be changed, not removed.',1);return 1}
   try{grnBoeCheck(d);toast(`Rates taken from Bill of Entry ${get('boes',d.boe).boeNo} — Save to update the stock value.`)}catch(x){d.boe=old.boe||'';for(const l of d.lines||[]){const o=(old.lines||[]).find(z=>z.item===l.item&&(z.batch||'')===(l.batch||''));if(o)l.rate=o.rate}toast(x.message,1)}return 1}
- if(v==='grns'&&k==='boe'){const b=get('boes',d.boe);if(!b)return 1;const its=boeItems(b),recv=boeRecv(b.no,d.no);d.docType='Bill of Entry';d.invNo=b.boeNo;d.invDate=b.boeDate;
+ if(v==='grns'&&k==='boe'){const b=get('boes',d.boe);if(!b)return 1;const its=boeItems(b),recv=boeRecv(b.no,d.no);if(!String(d.invNo||'').trim()){d.docType='Bill of Entry';d.invNo=b.boeNo;d.invDate=b.boeDate}
   if(d.against==='Direct')d.lines=Object.values(its).map(x=>{const q=+Math.max(0,x.qty-n(recv[x.item])).toFixed(3),it=get('items',x.item)||{};return {item:x.item,hsn:x.hsn||it.hsn||'',qty:q,accepted:q,rejected:0,rate:+x.rate.toFixed(6),gst:0,batch:'',exp:''}}).filter(l=>l.qty>0);
   else for(const l of d.lines||[])if(its[l.item]){l.rate=+its[l.item].rate.toFixed(6);l.gst=0}
   if(!d.wh)d.wh=wh('Raw Material')||'';return 1}

@@ -60,7 +60,7 @@ function grnBoeCheck(d){const b=get('boes',d.boe);if(!b)fail('Select the Bill of
  if(b.supplier!==d.supplier)fail(`Bill of Entry ${b.boeNo} is for another supplier.`);const its=boeItems(b),recv=boeRecv(b.no,d.no),q={};
  for(const l of d.lines||[])if(n(l.qty)>0){const it=its[l.item];if(!it)fail(`${l.item} is not on Bill of Entry ${b.boeNo}.`);q[l.item]=(q[l.item]||0)+n(l.qty);l.rate=+it.rate.toFixed(6);l.gst=0;l.boeNo=b.boeNo}
  for(const [i,v] of Object.entries(q)){const left=its[i].qty-n(recv[i]);if(v>left+1e-6)fail(`${i}: ${q3(v)} received but only ${q3(Math.max(0,left))} is left on Bill of Entry ${b.boeNo}.`)}
- d.docType='Bill of Entry';d.invNo=b.boeNo;d.invDate=b.boeDate}
+ if(!String(d.invNo||'').trim()){d.docType='Bill of Entry';d.invNo=b.boeNo;d.invDate=b.boeDate}}
 // ===== EXIM: Bill of Entry → duty and landed cost =====
 // Assessable value = (FOB + freight + insurance) × customs exchange rate. BCD, AIDC, ADD, safeguard on assessable value; SWS on BCD;
 // IGST and comp. cess on (assessable + all customs duties). Landed cost = assessable + customs duties + local charges (+ IGST/cess only when no credit).

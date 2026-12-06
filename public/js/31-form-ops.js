@@ -115,6 +115,9 @@ async function unpostCounters(v,old,x){
   const so=get('sos',old.so);if(!so)return;const s=clone(so);
   for(const l of old.lines||[])unallocFrom(s.lines,l.item,n(l.qty),'disp');
   s.status=s.lines.some(z=>n(z.disp)>0)?'Partially Dispatched':'Confirmed';await put('sos',sid(s.no),s)}}
+// fields stamped when the record was first posted: a master edit must not change them
+const POST_META=['postDate','approvedBy','approvedName','approvedAt','createdBy','createdAt','appr'];
+function keepPostMeta(x,old){for(const k of POST_META)if(old[k]!==undefined)x[k]=old[k];else delete x[k]}
 async function masterEditSave(){const v=st.view,c=ENT[v],d=st.draft,key=sid(d[c.key]),old=clone(S[v]?.[key]||null);
  if(!old){toast('Record not found.',1);return false}
  for(const f of c.fields)if(f.req&&shown(f,d)&&f.t!=='bool'&&!String(d[f.k]??'').trim()){toast(`${f.l} is required.`,1);return false}
@@ -134,7 +137,7 @@ async function masterEditSave(){const v=st.view,c=ENT[v],d=st.draft,key=sid(d[c.
    for(const [id,e] of Object.entries(S.ledger||{}))if(e&&e.ref===old.no)await del('ledger',id);
    await ACT[v].post(x);
    if(v==='grns')await grnSyncQc(x);
-   logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x);TXLOG=null}
+   keepPostMeta(x,old);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x);TXLOG=null}
   catch(e){await txRollback();toast(e.message||String(e),1);return false}}
- else{logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x)}
+ else{keepPostMeta(x,old);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x)}
  st.draft=clone(x);st.snap=JSON.stringify(st.draft);return true}
