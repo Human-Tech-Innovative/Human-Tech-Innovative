@@ -31,4 +31,5 @@ const WF={
  pinv:d=>[d.status==='Draft'&&['post','Post invoice','a']],
  gatepasses:d=>{const rgp=d.type===GP_TYPES[1];return [d.status==='Draft'&&['approve','Approve','a'],d.status==='Approved'&&(d.type==='Inward'?['gatein','Mark gate in','p']:['gateout','Mark gate out','p']),rgp&&['Out','Partially Returned'].includes(d.status)&&['mkret','Record return (RGP Return)','x:rgprets'],rgp&&['Out','Partially Returned'].includes(d.status)&&['close','Close','a'],!['Draft','Rejected','Pending Approval'].includes(d.status)&&['print','Print gate pass','v']]},
  rgprets:d=>[d.status==='Draft'&&['post','Post return','p']],
+ exbonds:d=>[d.status==='Draft'&&['post','Post ex-bond clearance','p']],
 };

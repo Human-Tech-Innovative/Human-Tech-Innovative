@@ -370,3 +370,58 @@ function txPrint(v,d){
 FLOWACT.txprint=(d,v)=>{txPrint(v,d);return 'stay'};
 const _wfFor0=wfFor;
 wfFor=function(v,d){const l=_wfFor0(v,d);return TXPRINT[v]&&d.no?[...l,['txprint','Print '+(TXPRINT[v].split(' (')[0].toLowerCase()),'v']]:l};
+
+/* ---------- ex-bond clearance: duty paid on bonded stock → stock leaves the bond, duty is recorded against the original BOE ---------- */
+ACT.exbonds={post:async d=>{
+ const b=get('boes',d.boe);if(!b)fail('Select the original Bill of Entry.');if(b.status!=='Final')fail(`${b.boeNo} is not final yet.`);
+ if(b.boeType==='Home Consumption')fail(`${b.boeNo} is a home-consumption BOE (duty already paid), so there is no ex-bond clearance for it.`);
+ if(!d.wh)fail('Select the bonded warehouse.');
+ const lines=(d.lines||[]).filter(l=>l.item);if(!lines.length)fail('Add at least one item.');
+ const need={};
+ for(const l of lines){const q=n(l.qty),bt=String(l.batch||'').trim();if(q<=0)fail(`${l.item}: qty cleared must be more than 0.`);if(!bt)fail(`${l.item}: enter the batch.`);
+  if(!(b.lines||[]).some(x=>x.item===l.item))fail(`${l.item} is not an item of ${b.boeNo}.`);
+  const k=l.item+'|'+bt;need[k]=(need[k]||0)+q}
+ for(const [k,q] of Object.entries(need)){const [it,bt]=k.split('|');if(!isStocked(it))continue;const have=batchQty(it,d.wh,bt,'');if(have<q-1e-6)fail(`${it} batch ${bt}: only ${q3(have)} in ${d.wh}, cannot clear ${q3(q)}.`)}
+ let k=0;for(const l of lines){const q=n(l.qty),bt=String(l.batch||'').trim(),al=alloc(l.item,d.wh,q,bt,'');
+  await addLedger(al.map(a=>({id:'EXB-'+d.no+'-'+(k++),date:d.dutyDate||d.date,type:'Ex-Bond Clearance',ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate:avgCost(l.item),party:a.sup||'',batch:a.batch,sup:a.sup,exp:a.exp})))}
+ d.status='Posted';d.approvedBy=me.id}};
+
+/* ---------- Ex-Bond Register: batch-wise tracking of every BOE (into bond) ---------- */
+function exbondRows(){
+ const rows=new Map();
+ for(const b of list('boes').filter(b=>b.status==='Final')){
+  const its=boeItems(b),dutyPer={};
+  for(const it of Object.values(its))dutyPer[it.item]=it.qty?(b.lines||[]).filter(l=>l.item===it.item).reduce((t,l)=>t+n(l.duty)+n(l.igstAmt)+n(l.cessAmt),0)/it.qty:0;
+  for(const g of list('grns').filter(g=>g.status==='Posted'&&g.boe===b.no))for(const l of g.lines||[]){
+   if(!l.item||n(l.qty)<=0)continue;const bt=String(l.batch||'').trim(),key=[b.no,l.item,bt,g.wh].join('|');
+   if(!rows.has(key)){const it=get('items',l.item)||{};rows.set(key,{boe:b.no,boeNo:b.boeNo,boeDate:b.boeDate,boeType:b.boeType||'',supplier:b.supplier,supName:get('suppliers',b.supplier)?.name||'',item:l.item,name:it.name||'',uom:it.uom||'',batch:bt,wh:g.wh||'',grns:new Set(),rec:0,dutyPer:dutyPer[l.item]||0})}
+   const r=rows.get(key);r.rec+=n(l.qty);r.grns.add(g.no)}}
+ const ledg=list('ledger'),exb=list('exbonds').filter(x=>x.status==='Posted');
+ for(const r of rows.values()){
+  const mv=ledg.filter(e=>e.item===r.item&&String(e.batch||'').trim()===r.batch&&e.wh===r.wh);
+  r.dutyQty=-mv.filter(e=>e.type==='Ex-Bond Clearance').reduce((t,e)=>t+n(e.qty),0);
+  r.cons=-mv.filter(e=>e.type!=='Ex-Bond Clearance'&&n(e.qty)<0).reduce((t,e)=>t+n(e.qty),0);
+  r.bal=batchQty(r.item,r.wh,r.batch,'');
+  r.inBond=r.boeType!=='Home Consumption'&&r.boeType!=='Ex-Bond';
+  r.pendQty=r.inBond?Math.max(0,r.bal):0;
+  r.pendAmt=r.pendQty*r.dutyPer;
+  r.dutyAmt=0;r.exbs=[];
+  for(const x of exb)for(const l of x.lines||[])if(l.item===r.item&&String(l.batch||'').trim()===r.batch&&x.wh===r.wh){r.dutyAmt+=n(l.duty);if(!r.exbs.includes(x.no))r.exbs.push(x.no)}
+  r.grns=[...r.grns];}
+ return [...rows.values()].sort((a,b)=>String(b.boeDate).localeCompare(String(a.boeDate))||String(a.boeNo).localeCompare(String(b.boeNo))||a.item.localeCompare(b.item)||a.batch.localeCompare(b.batch))}
+function exbondFiltered(){const f=st.boef||{},q=(st.q||'').toLowerCase().trim();return exbondRows().filter(r=>(!f.from||r.boeDate>=f.from)&&(!f.to||r.boeDate<=f.to)&&(!f.sup||r.supplier===f.sup)&&(!f.bal||r.bal>1e-9||r.pendQty>1e-9)&&(!q||[r.boeNo,r.boe,r.item,r.name,r.batch,r.supplier,r.supName,r.wh,...r.grns,...r.exbs].join(' ').toLowerCase().includes(q)))}
+function exbondRegHTML(){const f=st.boef||{},r=exbondFiltered(),T=k=>r.reduce((t,x)=>t+n(x[k]),0),nb=new Set(r.map(x=>x.boe)).size;
+ const sups=[...new Set(list('boes').map(b=>b.supplier))].filter(Boolean),k=(l,v,h,c='')=>`<div class="tile ${c}"><div class="k">${l}</div><div class="v">${v}</div>${h?`<div class="s">${h}</div>`:''}</div>`;
+ return `<div class="head"><div><div class="crumb">EXIM</div><h1>Ex-Bond Register (BOE tracking)</h1></div></div>
+ <div class="tiles">${k('Bills of Entry',nb,`${r.length} batch line${r.length===1?'':'s'}`)}${k('Received (GRN)',q3(T('rec')),'against BOE')}${k('Consumed from bond',q3(T('cons')),'issued / transferred out')}${k('Duty paid (ex-bond)',q3(T('dutyQty')),inr(T('dutyAmt'))+' duty')}${k('Duty pending',q3(T('pendQty')),inr(T('pendAmt'))+' est. duty',T('pendQty')>0?'alert':'')}${k('Balance stock',q3(T('bal')),'in warehouses')}</div>
+ <div class="pane boef">
+  <span class="bfp"><label class="muted" for="bf1">BOE from</label><input type="date" id="bf1" class="search" data-boef="from" value="${esc(f.from||'')}"></span><span class="bfp"><label class="muted" for="bf2">BOE to</label><input type="date" id="bf2" class="search" data-boef="to" value="${esc(f.to||'')}"></span>
+  <select class="search" data-boef="sup" aria-label="Supplier"><option value="">All import suppliers</option>${sups.map(c=>`<option value="${esc(c)}" ${f.sup===c?'selected':''}>${esc(c)} · ${esc(get('suppliers',c)?.name||'')}</option>`).join('')}</select>
+  <label class="muted chk"><input type="checkbox" data-boef="bal" ${f.bal?'checked':''}> Only with balance / duty pending</label>
+  <input class="search" id="rq2" placeholder="Search BOE no., item, batch, GRN, ex-bond no…" value="${esc(st.q||'')}"></div>
+ <div class="tablewrap"><table><thead><tr><th>BOE No.</th><th>BOE Date</th><th>BOE Type</th><th>Supplier</th><th>Item</th><th>Batch</th><th>Warehouse</th><th>GRN No.</th><th class="num">Received qty</th><th class="num">Consumed qty</th><th class="num">Duty paid qty</th><th class="num">Duty pending qty</th><th class="num">Balance stock</th><th class="num">Pending duty ₹ (est.)</th><th class="num">Duty paid ₹</th><th>Ex-Bond No.</th></tr></thead>
+ <tbody>${r.length?r.map(x=>`<tr><td><a href="#" data-goto="boes" data-id="${esc(sid(x.boe))}" class="code">${esc(x.boeNo)}</a></td><td>${esc(fmtD(x.boeDate))}</td><td>${esc(x.boeType)}</td><td>${esc(x.supName||x.supplier)}</td><td><span class="code">${esc(x.item)}</span> ${esc(x.name)}</td><td class="code">${esc(x.batch||'—')}</td><td><span class="code">${esc(x.wh)}</span></td>
+  <td>${x.grns.map(g=>`<a href="#" data-goto="grns" data-id="${esc(sid(g))}" class="code">${esc(g)}</a>`).join(', ')}</td>
+  <td class="num">${q3(x.rec)}</td><td class="num">${q3(x.cons)}</td><td class="num">${q3(x.dutyQty)}</td><td class="num ${x.pendQty>1e-9?'warnc':''}">${q3(x.pendQty)}</td><td class="num"><b>${q3(x.bal)}</b></td><td class="num">${fmt(x.pendAmt)}</td><td class="num">${fmt(x.dutyAmt)}</td>
+  <td>${x.exbs.map(g=>`<a href="#" data-goto="exbonds" data-id="${esc(sid(g))}" class="code">${esc(g)}</a>`).join(', ')||'<span class="muted">—</span>'}</td></tr>`).join(''):`<tr><td colspan="16" class="muted">No Bill of Entry stock${list('boes').length?' matches the filter':' yet — add one in EXIM → Bill of Entry, then receive it on a GRN'}.</td></tr>`}</tbody></table></div>
+ <p class="hint">Received = GRN qty against the BOE batch. Consumed = issued / transferred out of the bonded warehouse. Duty paid = qty cleared through an Ex-Bond Clearance. Pending duty qty = balance still in bond for an “Into Bond” BOE (duty not yet paid); pending duty ₹ is an estimate at the BOE’s duty per unit.</p></div>`}

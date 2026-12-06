@@ -39,7 +39,7 @@ function render(){
  if(mode==='live'&&ready&&viewerOnly())h+=`<div class="note">You can view this ERP but can’t make changes yet. Ask the ERP admin to give you a role under Users &amp; Roles.</div>`;
  if(me.id&&!canSee(v))h+=noAccessHTML();
  else if(ENT[v])h+=st.draft?formHTML(v):listHTML(v);
- else h+=({expiry:expiryHTML,gpdash:gpdashHTML,boereg:boeregHTML,roles:rolesHTML,apprflow:apprHTML,series:seriesHTML,printdesign:printDesignHTML,products:productsHTML,dash:homeHTML,company:companyHTML,users:usersHTML,stock:stockHTML,batches:batchHTML,ledger:ledgerHTML,plan:planHTML,sched:schedHTML,attreg:attRegHTML,leavebal:leaveBalHTML,payslips:payslipsHTML,orgchart:orgChartHTML,hrdash:hrDashHTML,plantdash:dashHTML,menuorder:menuOrderHTML,roster:rosterHTML,auditlog:auditHTML}[v])();
+ else h+=({expiry:expiryHTML,gpdash:gpdashHTML,boereg:boeregHTML,exbondreg:exbondRegHTML,roles:rolesHTML,apprflow:apprHTML,series:seriesHTML,printdesign:printDesignHTML,products:productsHTML,dash:homeHTML,company:companyHTML,users:usersHTML,stock:stockHTML,batches:batchHTML,ledger:ledgerHTML,plan:planHTML,sched:schedHTML,attreg:attRegHTML,leavebal:leaveBalHTML,payslips:payslipsHTML,orgchart:orgChartHTML,hrdash:hrDashHTML,plantdash:dashHTML,menuorder:menuOrderHTML,roster:rosterHTML,auditlog:auditHTML}[v])();
  $('#view').innerHTML=h;if(v==='dash')fitHub();
  $('#view').querySelectorAll('[data-p]').forEach(el=>{if(!canSee(el.dataset.p))el.remove()});
  enhanceSelects($('#view'));

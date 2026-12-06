@@ -275,6 +275,14 @@ const ENT={
   lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1,roIf:d=>d.against!=='Direct',flt:i=>i.active!==false},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'hsn',l:'HSN'},{k:'qty',l:'Received Qty',t:'num',req:1},{k:'accepted',l:'Accepted (QC)',t:'num'},{k:'rejected',l:'Rejected (QC)',t:'num'},
    {k:'rate',l:'Rate (₹)',t:'num',req:1,roIf:d=>d.against!=='Direct'||!!d.boe,editAfter:d=>grnOpen(d)&&!d.boe},{k:'gst',l:'GST %',t:'num'},{k:'batch',l:'Batch / Lot No.'},{k:'exp',l:'Expiry',t:'date'}],
   cols:['no','date','against','po','supplier','invNo','wh','status','billed','gtotal']},
+ exbonds:{title:'Ex-Bond Clearance (Duty Payment)',one:'Ex-Bond Clearance',key:'no',pre:'EXB',txn:1,mod:'exim',edit:['Draft'],
+  linesTitle:'Items cleared from bond',linesHint:'Enter the batch and the qty whose duty is now paid. The qty leaves the bonded warehouse stock and the duty is recorded against the original BOE in the Ex-Bond Register.',fields:[
+  {k:'no',l:'Clearance No.',t:'ro'},{k:'date',l:'Clearance Date',t:'date',req:1,def:today},
+  {k:'boe',l:'Original BOE (Into Bond)',t:'ref',r:'boes',req:1,flt:x=>x.status==='Final'&&x.boeType!=='Home Consumption'},
+  {k:'wh',l:'Bonded Warehouse',t:'ref',r:'warehouses',req:1},
+  {k:'challan',l:'Duty Payment Challan / Ex-Bond No.',req:1},{k:'dutyDate',l:'Duty Paid On',t:'date'},{k:'remarks',l:'Remarks'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'batch',l:'Batch / Lot No.',req:1},{k:'qty',l:'Qty cleared',t:'num',req:1},{k:'duty',l:'Duty paid ₹',t:'num'}],
+  cols:['no','date','boe','wh','challan','status']},
  boes:{title:'Bill of Entry (Import)',one:'Bill of Entry',key:'no',pre:'BOE',txn:1,mod:'exim',edit:['Draft'],
   summaryTitle:'Duty & landed cost',summary:d=>boeSummaryHTML(d),beforeSave:d=>boeStamp(d),
   linesTitle:'Imported items',linesHint:'Rate is in the invoice currency. Duty % entered above is copied to every item — change it on any item that has a different rate; the item’s own % is used in the calculation. Landed cost per unit is what the GRN takes as its rate.',fields:[
@@ -424,7 +432,7 @@ const NAV=[
    ['suppliers','Suppliers','Parties'],['supcodes','Supplier Item Codes','Parties'],['customers','Customers','Parties'],['departments','Departments','General'],['warehouses','Warehouses','General'],['uoms','Units of Measure','General']]],
  ['Procurement',[['prs','Purchase Requisitions','Purchase'],['pos','Purchase Orders','Purchase'],['pinv','Purchase Invoices','Purchase']]],
  ['Stores',[['grns','Goods Receipt (GRN)','Inward'],['mtns','Material Transfers (Store → WIP)','Issue & Transfer'],['mrs','Direct Material Requests','Issue & Transfer'],['mins','Direct Material Issues','Issue & Transfer'],['mrets','Material Returns','Issue & Transfer'],['gatepasses','Material Gate Pass (RGP / NRGP)','Gate Pass'],['rgprets','RGP Return','Gate Pass'],['gpdash','Gate Pass Dashboard','Gate Pass']]],
- ['EXIM',[['boes','Bill of Entry (Import)','Import'],['boereg','Import Stock Register (BOE)','Reports']]],
+ ['EXIM',[['boes','Bill of Entry (Import)','Import'],['exbonds','Ex-Bond Clearance','Import'],['boereg','Import Stock Register (BOE)','Reports'],['exbondreg','Ex-Bond Register (BOE tracking)','Reports']]],
  ['Quality',[['qcs','QC Inspections','Inspection']]],
  ['Production',[['prods','Production Orders','Orders'],['mtrs','Material Transfer Requests','Orders'],['sched','Machine Schedule','Planning'],['plan','Material Planning','Planning']]],
  ['Sales',[['sos','Sales Orders','Sales'],['dispatches','Dispatch Notes','Sales'],['sinv','Sales Invoices','Sales']]],
@@ -439,7 +447,7 @@ const NAV=[
    ['resigns','Resignation & Exit','Exit']]],
  ['Setup',[['company','Company Profile','Company & Users'],['users','User Master','Company & Users'],['roles','Role Center','Company & Users'],['apprflow','Approval Flow','Configuration'],['series','Number Series','Configuration'],['printdesign','Print Design','Configuration'],['menuorder','Menu Order','Configuration'],['auditlog','Transaction Log','Configuration']]],
 ];
-const PAGES=['gpdash','boereg','roles','apprflow','series','products','dash','company','users','stock','batches','expiry','ledger','plan','sched','attreg','leavebal','payslips','orgchart','hrdash','plantdash','menuorder','roster','auditlog','printdesign'];
+const PAGES=['gpdash','boereg','exbondreg','roles','apprflow','series','products','dash','company','users','stock','batches','expiry','ledger','plan','sched','attreg','leavebal','payslips','orgchart','hrdash','plantdash','menuorder','roster','auditlog','printdesign'];
 const PILL={Pending:'p-warn',Completed:'p-good',Draft:'',Created:'',Approved:'p-info',Released:'p-info',Confirmed:'p-info','In Progress':'p-warn','Partially Received':'p-warn','Partially Dispatched':'p-warn','Partially Returned':'p-warn',Out:'p-warn','Pending Approval':'p-warn',Rejected:'p-bad',Ordered:'p-good','Partially Ordered':'p-warn',Issued:'p-good','Partially Issued':'p-warn',
  Received:'p-good',Posted:'p-good',Finished:'p-good',Dispatched:'p-good',Returned:'p-good',Closed:'p-acc',Done:'p-good','Exit Completed':'p-acc',Cancelled:'p-bad',Active:'p-good','Notice Period':'p-warn',Left:'p-bad'};
 const pill=s=>`<span class="pill ${PILL[s]??''}">${esc(s)}</span>`;
