@@ -22,7 +22,7 @@
     ['prs', 'Procurement', 'Purchase Requisitions', 'vceda'], ['pos', 'Procurement', 'Purchase Orders', 'vceda'],
     ['grns', 'Stores', 'Goods Receipt (GRN)', 'vcedp'], ['pinv', 'Procurement', 'Purchase Invoices', 'vceda'],
     ['mtns', 'Stores', 'Material Transfers', 'vcedp'], ['mrs', 'Stores', 'Direct Material Requests', 'vceda'], ['mins', 'Stores', 'Direct Material Issues', 'vcedp'], ['mrets', 'Stores', 'Material Returns', 'vcedp'],
-    ['boes', 'EXIM', 'Bill of Entry (Import)', 'vceda'], ['boereg', 'EXIM', 'Import Stock Register (BOE)', 'v'],
+    ['boes', 'EXIM', 'Bill of Entry (Import)', 'vceda'], ['boereg', 'EXIM', 'Import Stock Register (BOE)', 'v'], ['exbonds', 'EXIM', 'Ex-Bond Clearance', 'vceda'], ['exbondreg', 'EXIM', 'Ex-Bond Register (BOE tracking)', 'v'],
     ['gatepasses', 'Stores', 'Material Gate Pass (RGP / NRGP)', 'vcedap'], ['rgprets', 'Stores', 'RGP Return', 'vcedp'], ['gpdash', 'Stores', 'Gate Pass Dashboard', 'v'],
     ['qcs', 'Quality', 'QC Inspections', 'vep'],
     ['prods', 'Production', 'Production Orders', 'vcedap'], ['mtrs', 'Production', 'Material Transfer Requests', 'vceda'], ['sched', 'Production', 'Machine Schedule', 'v'], ['plan', 'Production', 'Material Planning', 'v'],
@@ -43,20 +43,20 @@
   const P = (s) => s; // readability helper
   const BUILT_IN = {
     'EXIM Manager': { desc: 'Bills of Entry for imports — duty, landed cost; finalises BOEs; import stock register', perms: {
-      boes: 'vceda', boereg: 'v', suppliers: 'vce', items: 'v', pos: 'v', grns: 'v', stock: 'v', batches: 'v', expiry: 'v', ledger: 'v' } },
+      boes: 'vceda', exbonds: 'vceda', boereg: 'v', exbondreg: 'v', suppliers: 'vce', items: 'v', pos: 'v', grns: 'v', stock: 'v', batches: 'v', expiry: 'v', ledger: 'v' } },
     'EXIM Executive': { desc: 'Enters Bills of Entry (duty, exchange rate, charges); views the import stock register', perms: {
-      boes: 'vce', boereg: 'v', suppliers: 'v', items: 'v', pos: 'v', grns: 'v', stock: 'v' } },
+      boes: 'vce', exbonds: 'vce', boereg: 'v', exbondreg: 'v', suppliers: 'v', items: 'v', pos: 'v', grns: 'v', stock: 'v' } },
     'Purchase Manager': { desc: 'Requisitions and purchase orders; approves PRs and POs', perms: {
-      items: P('vced'), itemtypes: 'vced', products: 'v', suppliers: 'vced', supcodes: 'vced', uoms: 'vced', departments: 'v', boms: 'v', prs: 'vceda', pos: 'vceda', grns: 'v', pinv: 'v', boes: 'v', boereg: 'v',
+      items: P('vced'), itemtypes: 'vced', products: 'v', suppliers: 'vced', supcodes: 'vced', uoms: 'vced', departments: 'v', boms: 'v', prs: 'vceda', pos: 'vceda', grns: 'v', pinv: 'v', boes: 'v', exbonds: 'v', boereg: 'v', exbondreg: 'v',
       mrs: 'v', plan: 'v', stock: 'v', batches: 'v', expiry: 'v', sos: 'v' } },
     'Purchase Executive': { desc: 'Creates purchase orders from approved requisitions; adds suppliers', perms: {
       items: 'v', suppliers: 'vce', supcodes: 'vce', prs: 'vce', pos: 'vce', grns: 'v', plan: 'v', stock: 'v' } },
     'Stores Manager': { desc: 'GRN, material issue and returns, dispatch, stock journals, gate passes; approves material requests and journals', perms: {
-      items: 'vced', itemtypes: 'vced', products: 'v', qcs: 'v', uoms: 'vced', warehouses: 'vced', departments: 'vced', employees: 'vced', suppliers: 'v', supcodes: 'vced', customers: 'v', prs: 'vceda', pos: 'v', grns: 'vcedp', boes: 'v', boereg: 'v',
+      items: 'vced', itemtypes: 'vced', products: 'v', qcs: 'v', uoms: 'vced', warehouses: 'vced', departments: 'vced', employees: 'vced', suppliers: 'v', supcodes: 'vced', customers: 'v', prs: 'vceda', pos: 'v', grns: 'vcedp', boes: 'v', exbonds: 'v', boereg: 'v', exbondreg: 'v',
       mrs: 'vceda', mins: 'vcedp', mrets: 'vcedp', mtrs: 'v', mtns: 'vcedp', gatepasses: 'vcedap', rgprets: 'vcedp', gpdash: 'v', prods: 'v', plan: 'v', sos: 'v', dispatches: 'vcedp',
       stock: 'v', batches: 'v', expiry: 'v', ledger: 'v', journals: 'vceda' } },
     'Stores Executive': { desc: 'Enters GRN, material issues and returns, dispatch, stock journals and gate passes', perms: {
-      items: 'v', itemtypes: 'v', qcs: 'v', warehouses: 'v', suppliers: 'v', supcodes: 'v', customers: 'v', prs: 'vce', pos: 'v', grns: 'vcep', boes: 'v', boereg: 'v', mrs: 'vce', mins: 'vcep', mrets: 'vcep', mtrs: 'v', mtns: 'vcep',
+      items: 'v', itemtypes: 'v', qcs: 'v', warehouses: 'v', suppliers: 'v', supcodes: 'v', customers: 'v', prs: 'vce', pos: 'v', grns: 'vcep', boes: 'v', exbonds: 'v', boereg: 'v', exbondreg: 'v', mrs: 'vce', mins: 'vcep', mrets: 'vcep', mtrs: 'v', mtns: 'vcep',
       gatepasses: 'vcep', rgprets: 'vcep', gpdash: 'v', prods: 'v', sos: 'v', dispatches: 'vcep', stock: 'v', batches: 'v', expiry: 'v', ledger: 'v', journals: 'vce' } },
     'Production Manager': { desc: 'Product master, BOMs, routings, work centers; releases production orders; approves material requests', perms: {
       items: 'vced', itemtypes: 'vced', supcodes: 'v', qcs: 'v', products: 'v', boms: 'vced', routings: 'vced', workcenters: 'vced', uoms: 'v', departments: 'v', employees: 'vce', prs: 'vceda', mrs: 'vceda', mtrs: 'vceda', mtns: 'v',
@@ -142,10 +142,10 @@
   const WRITE_ACTS = ['c', 'e', 'd', 'a', 'p'];
   // Every data collection the server stores.
   const COLLECTIONS = Object.fromEntries(['items', 'itemtypes', 'boms', 'routings', 'suppliers', 'supcodes', 'customers', 'departments', 'employees', 'warehouses', 'workcenters', 'uoms',
-    'prs', 'pos', 'grns', 'boes', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'settings', 'shifts', 'holidays', 'leavetypes', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'grades', 'rosters', 'saltpls', 'notices', 'ctcs', 'payruns', 'appraisals', 'meals', 'canteen', 'insurances', 'claims', 'mprs', 'candidates', 'inductions', 'letters'].map(c => [c, true]));
+    'prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'settings', 'shifts', 'holidays', 'leavetypes', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'grades', 'rosters', 'saltpls', 'notices', 'ctcs', 'payruns', 'appraisals', 'meals', 'canteen', 'insurances', 'claims', 'mprs', 'candidates', 'inductions', 'letters'].map(c => [c, true]));
 
   // Transaction data (cleared by "Reset all transactions"); masters, setup, users and settings are kept.
-  const TXN_COLLECTIONS = ['prs', 'pos', 'grns', 'boes', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'payruns', 'appraisals', 'canteen', 'claims', 'mprs', 'candidates', 'inductions', 'letters'];
+  const TXN_COLLECTIONS = ['prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'payruns', 'appraisals', 'canteen', 'claims', 'mprs', 'candidates', 'inductions', 'letters'];
 
   function canWrite(userRoles, defs, collection) {
     if (userRoles.includes('Admin')) return true;
