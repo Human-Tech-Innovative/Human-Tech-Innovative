@@ -339,31 +339,55 @@ function onLine(v,k,l){if(v==='routings'&&k==='process'){const w=wcsFor(l.proces
 
 
 /* ---------- store documents: printable note for each transaction (GRN, transfer, issue, return, journal, QC, request, dispatch, RGP return) ---------- */
-const TXPRINT={grns:'GOODS RECEIPT NOTE (GRN)',mtns:'MATERIAL TRANSFER NOTE',mins:'MATERIAL ISSUE NOTE',mrets:'MATERIAL RETURN NOTE',mrs:'MATERIAL REQUEST NOTE',journals:'STOCK JOURNAL VOUCHER',qcs:'QC INSPECTION REPORT',dispatches:'DISPATCH NOTE',rgprets:'RGP RETURN NOTE'};
+const TXPRINT={pos:'PURCHASE ORDER',prs:'PURCHASE REQUISITION',grns:'GOODS RECEIPT NOTE (GRN)',mtns:'MATERIAL TRANSFER NOTE',mins:'MATERIAL ISSUE NOTE',mrets:'MATERIAL RETURN NOTE',mrs:'MATERIAL REQUEST NOTE',journals:'STOCK JOURNAL VOUCHER',qcs:'QC INSPECTION REPORT',dispatches:'DISPATCH NOTE',rgprets:'RGP RETURN NOTE'};
 const TX_SKIP=['no','status','log','lines','appr','createdBy','approvedBy','approvedName','postDate','ts'];
 function txRefName(f,v){const r=f.r&&get(f.r,v);return r?(r.name||''):''}
 function txVal(f,v){if(v===''||v==null)return '';if(f.t==='bool')return v?'Yes':'No';if(f.t==='date')return fmtD(v);if(f.t==='num')return q3(v);const nm=txRefName(f,v);if(f.r==='suppliers')return esc(nm||v);return esc(v)+(nm?` <span class="muted">${esc(nm)}</span>`:'')}
 function txPrint(v,d){
- const co=company,title=TXPRINT[v]||ENT[v]?.one||ENT[v]?.title||'Document',E=ENT[v]||{};
- const head=(E.fields||[]).filter(f=>!TX_SKIP.includes(f.k)&&!f.calc&&f.t!=='lines'&&String(d[f.k]??'')!=='').map(f=>`<div>${esc(f.l)}: <b>${txVal(f,d[f.k])}</b></div>`).join('');
+ const co=company,E=ENT[v]||{},title=(TXPRINT[v]||E.one||'Document').toUpperCase();
+ const logo=co.logo?`<img src="${esc(co.logo)}" alt="" class="logo">`:'';
+ const contact=[co.gstin&&`GSTIN: ${esc(co.gstin)}`,co.pan&&`PAN: ${esc(co.pan)}`,co.phone&&`Ph: ${esc(co.phone)}`,co.email&&`Email: ${esc(co.email)}`].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ const partyF=(E.fields||[]).find(f=>f.t==='ref'&&['suppliers','customers'].includes(f.r)&&d[f.k]);
+ const party=partyF?get(partyF.r,d[partyF.k]):null;
+ const partyBox=party?`<div class="box"><div class="lbl">${partyF.r==='customers'?'Customer':'Supplier'}</div><div class="pn">${esc(party.name||party.code)}</div><div>${nl(party.address||'')}</div>${party.gstin?`<div>GSTIN: ${esc(party.gstin)}</div>`:''}${party.state?`<div>State: ${esc(party.state)}</div>`:''}</div>`:'';
+ // details: number, date, status and every other filled header field
+ const hf=(E.fields||[]).filter(f=>!TX_SKIP.includes(f.k)&&!['date','status','postDate','remarks','purpose'].includes(f.k)&&!f.calc&&f.t!=='lines'&&f.k!==partyF?.k&&String(d[f.k]??'')!=='');
+ const det=[['Document No.',esc(d.no||'')],['Date',esc(fmtD(d.date))],['Status',esc(d.status||'')],...hf.map(f=>[esc(f.l),txVal(f,d[f.k])])];
+ const detRows=[];for(let i=0;i<det.length;i+=2)detRows.push(`<tr><th>${det[i][0]}</th><td>${det[i][1]}</td>${det[i+1]?`<th>${det[i+1][0]}</th><td>${det[i+1][1]}</td>`:'<th></th><td></td>'}</tr>`);
+ // items
  const cols=(E.lines||[]).filter(f=>!['scode','avail'].includes(f.k));
- const numK=f=>f.t==='num'||['qty','accepted','rejected','rate','amount','value'].includes(f.k)||f.calc&&/amt|value|qty/i.test(f.l||'');
- const cell=(f,l)=>{let x=f.calc?(()=>{try{return f.calc(d,l)}catch(e){return ''}})():l[f.k];if(x===''||x==null)return '';return f.t==='ref'?txRefName(f,x)?`${esc(x)}<div style="font-size:11px;color:#555">${esc(txRefName(f,x))}</div>`:esc(x):numK(f)?(f.t==='num'||!isNaN(+x)&&x!==''?q3(x):esc(x)):esc(f.t==='date'?fmtD(x):x)};
- const sums={};
- const rows=(d.lines||[]).filter(l=>l.item||l.desc||n(l.qty)).map((l,i)=>{cols.forEach(f=>{if(numK(f)){const x=f.calc?(()=>{try{return +f.calc(d,l)||0}catch(e){return 0}})():n(l[f.k]);if(['qty','accepted','rejected','value','amount'].includes(f.k)||/qty|amt|value/i.test(f.l||''))sums[f.k]=(sums[f.k]||0)+x}});
-  return `<tr><td>${i+1}</td>${cols.map(f=>`<td${numK(f)?' class="r"':''}>${cell(f,l)}</td>`).join('')}</tr>`}).join('');
- const foot=cols.length?`<tfoot><tr><td></td>${cols.map((f,i)=>{const s=sums[f.k];return `<td${numK(f)?' class="r"':''}><b>${i===0?'Total':''}${s!=null&&i>0?q3(s):''}</b></td>`}).join('')}</tr></tfoot>`:'';
- const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)} ${esc(d.no)}</title><style>body{font:12px/1.45 'Segoe UI',system-ui,sans-serif;color:#111;margin:22px}h1{font-size:17px;margin:0}
- .t{text-align:center;font-weight:bold;letter-spacing:.08em;border:1px solid #333;border-bottom:0;padding:6px;font-size:14px}.box{border:1px solid #333;padding:8px}.g{display:grid;grid-template-columns:1fr 1fr}.g>.box+.box{border-left:0}
- table{width:100%;border-collapse:collapse;margin-top:-1px}th,td{border:1px solid #333;padding:5px 6px;vertical-align:top}th{background:#eee;font-size:11px;text-transform:uppercase}.r{text-align:right}
- .sig{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #333;border-top:0}.sig div{padding:40px 6px 6px;text-align:center;font-size:11px;border-left:1px solid #333}.sig div:first-child{border-left:0}@media print{body{margin:8mm}}</style></head><body>
- <div class="t">${esc(title)}</div>
- <div class="g"><div class="box">${co.logo?`<img src="${esc(co.logo)}" alt="" style="float:right;max-height:50px;max-width:160px">`:''}<h1>${esc(co.legal||co.name||'')}</h1><div>${esc(co.address||'').replace(/\n/g,'<br>')}</div>${co.gstin?`<div>GSTIN: ${esc(co.gstin)}</div>`:''}</div>
- <div class="box"><div>No. <b>${esc(d.no||'')}</b></div><div>Date: <b>${esc(fmtD(d.date))}</b></div><div>Status: <b>${esc(d.status||'')}</b></div></div></div>
- ${head?`<div class="box" style="border-top:0">${head}</div>`:''}
- <table><thead><tr><th>#</th>${cols.map(f=>`<th${numK(f)?' class="r"':''}>${esc(f.l)}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+1}">No lines</td></tr>`}</tbody>${foot}</table>
- ${d.remarks?`<div class="box" style="border-top:0">Remarks: ${esc(d.remarks)}</div>`:''}
- <div class="sig"><div>Prepared by<br><b>${esc(d.createdBy?nameOf(d.createdBy):'')}</b></div><div>Issued / Received by</div><div>Checked by</div><div>Approved by<br><b>${esc(d.approvedName||(d.approvedBy?nameOf(d.approvedBy):''))}</b></div></div></body></html>`;
+ const numK=f=>f.t==='num'||['qty','accepted','rejected','rate','recv','ordered'].includes(f.k);
+ const hasAmt=cols.some(f=>f.k==='rate')&&cols.some(f=>f.k==='qty');
+ const val=(f,l)=>{const x=f.calc?(()=>{try{return f.calc(d,l)}catch(e){return ''}})():l[f.k];return x};
+ const itemCell=l=>{const it=get('items',l.item)||{};return `<b>${esc(l.item||'')}</b>${it.name||l.desc?`<div class="sm">${esc(it.name||l.desc||'')}</div>`:''}`};
+ const sums={};let amtTotal=0;
+ const body=(d.lines||[]).filter(l=>l.item||l.desc||n(l.qty)).map((l,i)=>{
+  const amt=hasAmt?n(l.qty)*n(l.rate):null;if(amt!=null)amtTotal+=amt;
+  const tds=cols.map(f=>{const x=val(f,l);if(f.k==='item')return `<td>${itemCell(l)}</td>`;if(numK(f)){if(['qty','accepted','rejected'].includes(f.k))sums[f.k]=(sums[f.k]||0)+n(x);return `<td class="r">${x===''||x==null?'':(f.k==='rate'?fmt(x,2):q3(x))}</td>`}
+   if(f.t==='ref')return `<td>${esc(txRefName(f,x)||x||'')}</td>`;if(f.t==='date')return `<td>${esc(fmtD(x))}</td>`;return `<td>${esc(x??'')}</td>`}).join('');
+  return `<tr><td class="r">${i+1}</td>${tds}${hasAmt?`<td class="r">${fmt(amt,2)}</td>`:''}</tr>`}).join('');
+ const headCols=cols.map(f=>`<th class="${numK(f)?'r':''}">${esc(f.k==='item'?'Item':f.l)}</th>`).join('');
+ const foot=(d.lines||[]).length?`<tfoot><tr><td></td>${cols.map((f,i)=>`<td class="${numK(f)?'r':''}"><b>${i===0?'Total':(['qty','accepted','rejected'].includes(f.k)?q3(sums[f.k]||0):'')}</b></td>`).join('')}${hasAmt?`<td class="r"><b>${fmt(amtTotal,2)}</b></td>`:''}</tr></tfoot>`:'';
+ const amtWords=hasAmt&&amtTotal>0?`<div class="words"><b>Amount in words:</b> ${esc(words(amtTotal))}</div>`:'';
+ const remarks=(d.remarks||d.purpose)?`<div class="box" style="border-top:0"><b>Remarks:</b> ${nl(d.remarks||d.purpose)}</div>`:'';
+ const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)} ${esc(d.no||'')}</title><style>
+ body{font:12px/1.45 'Segoe UI',Arial,sans-serif;color:#111;margin:18px}
+ .lh{display:grid;grid-template-columns:150px 1fr 150px;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2px solid #222}
+ .lh .logo{max-height:64px;max-width:150px}.lh .cc{text-align:center}.lh h1{font-size:19px;margin:0 0 3px;letter-spacing:.02em}.lh .cc div{font-size:11.5px}
+ .ttl{text-align:center;font-weight:bold;font-size:14px;letter-spacing:.12em;border:1px solid #222;border-top:0;padding:5px}
+ table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:5px 6px;vertical-align:top}th{background:#f0f0f0;font-size:11px;text-align:left}
+ .det th{width:17%}.det td{width:33%}.r{text-align:right}.sm{font-size:11px;color:#444}.items th{text-transform:uppercase;font-size:10.5px}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:0}.box{border:1px solid #444;padding:7px 8px;margin-top:-1px}.lbl{font-size:10.5px;text-transform:uppercase;color:#555}.pn{font-weight:bold;font-size:13px}
+ .words{border:1px solid #444;border-top:0;padding:6px 8px}
+ .sig{display:grid;grid-template-columns:repeat(4,1fr);margin-top:0;border:1px solid #444;border-top:0}.sig div{height:70px;padding:6px;font-size:11px;border-left:1px solid #444;display:flex;flex-direction:column;justify-content:flex-end}.sig div:first-child{border-left:0}
+ .fine{font-size:10px;color:#555;text-align:center;margin-top:8px}@media print{body{margin:0}}</style></head><body>
+ <div class="lh">${logo||'<div></div>'}<div class="cc"><h1>${esc(co.legal||co.name||'')}</h1>${co.address?`<div>${nl(co.address)}</div>`:''}${contact?`<div>${contact}</div>`:''}</div><div></div></div>
+ <div class="ttl">${esc(title)}</div>
+ <div class="grid" style="margin-top:0">${partyBox||'<div></div>'}<div><table class="det">${detRows.join('')}</table></div></div>
+ <table class="items" style="margin-top:0"><thead><tr><th class="r" style="width:34px">#</th>${headCols}${hasAmt?'<th class="r">Amount ₹</th>':''}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length+2}">No lines</td></tr>`}</tbody>${foot}</table>
+ ${amtWords}${remarks}
+ <div class="sig"><div>Prepared by<br><b>${esc(d.createdBy?nameOf(d.createdBy):'')}</b></div><div>Checked by</div><div>Approved by<br><b>${esc(d.approvedName||(d.approvedBy?nameOf(d.approvedBy):''))}</b></div><div>For ${esc(co.legal||co.name||'')}<br>Authorised signatory</div></div>
+ <div class="fine">This is a computer generated ${esc(title.toLowerCase())}.</div></body></html>`;
  printDoc(html,sid(d.no||v)+'.html','txn');
 }
 // Print action on every store document
