@@ -137,7 +137,7 @@ async function masterEditSave(){const v=st.view,c=ENT[v],d=st.draft,key=sid(d[c.
    for(const [id,e] of Object.entries(S.ledger||{}))if(e&&e.ref===old.no)await del('ledger',id);
    await ACT[v].post(x);
    if(v==='grns')await grnSyncQc(x);
-   keepPostMeta(x,old);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x);TXLOG=null}
+   keepPostMeta(x,old);snapNames(c,x);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x);TXLOG=null}
   catch(e){await txRollback();toast(e.message||String(e),1);return false}}
- else{keepPostMeta(x,old);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x)}
+ else{keepPostMeta(x,old);if(c.txn)snapNames(c,x);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x)}
  st.draft=clone(x);st.snap=JSON.stringify(st.draft);return true}

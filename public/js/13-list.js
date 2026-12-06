@@ -16,6 +16,7 @@ function cell(c,r,k){
  if(f.t==='bool')return `<td>${v===false||(v==null&&f.def===false)?'<span class="pill">No</span>':'<span class="pill p-good">Yes</span>'}</td>`;
  if(f.t==='num')return `<td class="num">${v===''||v==null?'':q3(v)}</td>`;
  if(f.t==='date')return `<td>${esc(fmtD(v))}</td>`;
+ if(f.t==='ref'&&f.r==='suppliers')return `<td>${esc(snapOf(r,k)||get('suppliers',v)?.name||v||'')}</td>`;
  if(f.t==='ref'&&snapOf(r,k))return `<td><span class="code">${esc(v)}</span> <span class="muted">${esc(snapOf(r,k))}</span></td>`;
  if(k===c.key||f.t==='ref')return `<td class="code">${esc(v)}</td>`;
  return `<td>${esc(v)}</td>`;

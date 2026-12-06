@@ -16,7 +16,7 @@ function inputHTML(f,v,ro,attr){
   if(!o.length&&!bad)return `<select ${attr} disabled><option value="">— None set up for this ${esc(pl||'')} —</option></select>`;
   return `<select ${attr} ${ro?'disabled':''}><option value="" ${bad?'':(v?'':'selected')}>— Select —</option>${bad}${o.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
  if(f.t==='sel')return `<select ${attr} ${ro?'disabled':''}><option value="">— Select —</option>${f.o.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
- if(f.t==='ref')return ro?`<input ${attr} readonly value="${esc(v?(ENT[st.view]?.txn&&snapOf(st.draft,f.k)?v+' · '+snapOf(st.draft,f.k):refText(f.r,get(f.r,v))||v):'')}">`:`<select ${attr}>${refOpts(f,v,st.draft||{})}</select>`;
+ if(f.t==='ref')return ro?`<input ${attr} readonly value="${esc(v?(f.r==='suppliers'?(snapOf(st.draft,f.k)||get('suppliers',v)?.name||v):ENT[st.view]?.txn&&snapOf(st.draft,f.k)?v+' · '+snapOf(st.draft,f.k):refText(f.r,get(f.r,v))||v):'')}">`:`<select ${attr}>${refOpts(f,v,st.draft||{})}</select>`;
  if(f.t==='area')return `<textarea ${attr} ${ro?'readonly':''}>${esc(v)}</textarea>`;
  if(f.t==='num')return `<input ${attr} type="number" step="any" inputmode="decimal" ${ro?'readonly':''} value="${esc(v)}">`;
  if(f.t==='date'||f.t==='time')return `<input ${attr} type="${f.t}" ${ro?'readonly':''} value="${esc(v)}">`;

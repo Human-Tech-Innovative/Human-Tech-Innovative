@@ -342,7 +342,7 @@ function onLine(v,k,l){if(v==='routings'&&k==='process'){const w=wcsFor(l.proces
 const TXPRINT={grns:'GOODS RECEIPT NOTE (GRN)',mtns:'MATERIAL TRANSFER NOTE',mins:'MATERIAL ISSUE NOTE',mrets:'MATERIAL RETURN NOTE',mrs:'MATERIAL REQUEST NOTE',journals:'STOCK JOURNAL VOUCHER',qcs:'QC INSPECTION REPORT',dispatches:'DISPATCH NOTE',rgprets:'RGP RETURN NOTE'};
 const TX_SKIP=['no','status','log','lines','appr','createdBy','approvedBy','approvedName','postDate','ts'];
 function txRefName(f,v){const r=f.r&&get(f.r,v);return r?(r.name||''):''}
-function txVal(f,v){if(v===''||v==null)return '';if(f.t==='bool')return v?'Yes':'No';if(f.t==='date')return fmtD(v);if(f.t==='num')return q3(v);const nm=txRefName(f,v);return esc(v)+(nm?` <span class="muted">${esc(nm)}</span>`:'')}
+function txVal(f,v){if(v===''||v==null)return '';if(f.t==='bool')return v?'Yes':'No';if(f.t==='date')return fmtD(v);if(f.t==='num')return q3(v);const nm=txRefName(f,v);if(f.r==='suppliers')return esc(nm||v);return esc(v)+(nm?` <span class="muted">${esc(nm)}</span>`:'')}
 function txPrint(v,d){
  const co=company,title=TXPRINT[v]||ENT[v]?.one||ENT[v]?.title||'Document',E=ENT[v]||{};
  const head=(E.fields||[]).filter(f=>!TX_SKIP.includes(f.k)&&!f.calc&&f.t!=='lines'&&String(d[f.k]??'')!=='').map(f=>`<div>${esc(f.l)}: <b>${txVal(f,d[f.k])}</b></div>`).join('');
