@@ -174,13 +174,13 @@ const ENT={
   cols:['emp','effFrom','tpl','annualCtc','gross','net','active']},
  payruns:{title:'Payroll (Salary Processing)',one:'Payroll Run',key:'no',pre:'PAY',txn:1,mod:'hr',edit:['Draft'],noAdd:1,delLine:1,linesOpt:1,summaryTitle:'Payroll totals',summary:d=>paySummaryHTML(d),
   linesTitle:'Employees',linesBtns:(d,lro)=>(lro?'':'<button class="btn" data-act="payfill">Fetch employees & attendance</button>')+'<button class="btn" data-act="paybank">Bank sheet (Excel)</button><a class="btn" href="#payslips">Payslips →</a>',
-  linesHint:'Paid days and OT hours come from the Attendance Register (OT only for employees marked eligible).  In December, leave above the carry-forward limit (EL 40, C-Off 20) is added as Leave Encashment. Gross, PF, ESIC and PT are worked out from each employee’s Salary Structure; canteen comes from Canteen entries. Mark “Hold” to keep a salary back — release it later from this run.',fields:[
+  linesHint:'Paid days and OT hours come from the Attendance Register (OT only for employees marked eligible).  In December, leave above the carry-forward limit (EL 40, C-Off 20) is added as Leave Encashment. Gross, PF, ESIC and PT are worked out from each employee’s Salary Structure; canteen comes from Canteen entries; enter the monthly transportation deduction per employee in the Transportation column. Mark “Hold” to keep a salary back — release it later from this run.',fields:[
   {k:'no',l:'Payroll No.',t:'ro'},{k:'month',l:'Pay Month',t:'dyn',opts:()=>payMonths(),req:1,def:()=>new Date(Date.UTC(new Date().getFullYear(),new Date().getMonth()-1,1)).toISOString().slice(0,7)},
   {k:'date',l:'Run Date',t:'date',req:1,def:today},{k:'payDate',l:'Paid On',t:'date',stage:['Processed']},{k:'remarks',l:'Remarks',w:2},{k:'status',l:'Status',t:'ro',def:'Draft'}],
   lines:[{k:'emp',l:'Employee',t:'ref',r:'employees',ro:1},{k:'days',l:'Month Days',calc:(d,l)=>n(l.days)},{k:'paid',l:'Paid Days',t:'num'},{k:'gross',l:'Monthly Gross',calc:(d,l)=>Math.round(n(l.gross))},
    {k:'earned',l:'Earned',calc:(d,l)=>payCalc(l).earned},{k:'otHrs',l:'OT Hours',t:'num'},{k:'otAmt',l:'OT Amount',calc:(d,l)=>payCalc(l).ot},{k:'incentive',l:'Incentive',t:'num'},{k:'otherEarn',l:'Arrears / Other',t:'num'},{k:'encAmt',l:'Leave Encashment',t:'num'},
    {k:'pf',l:'PF',calc:(d,l)=>payCalc(l).pf},{k:'esic',l:'ESIC',calc:(d,l)=>payCalc(l).esic},{k:'pt',l:'PT',calc:(d,l)=>payCalc(l).pt},{k:'tdsAmt',l:'TDS',calc:(d,l)=>payCalc(l).tds},
-   {k:'canteen',l:'Canteen',calc:(d,l)=>Math.round(n(l.canteen))},{k:'advance',l:'Advance / Other Ded.',t:'num'},{k:'net',l:'Net Pay',calc:(d,l)=>payCalc(l).net},
+   {k:'canteen',l:'Canteen',calc:(d,l)=>Math.round(n(l.canteen))},{k:'transport',l:'Transportation',t:'num'},{k:'advance',l:'Advance / Other Ded.',t:'num'},{k:'net',l:'Net Pay',calc:(d,l)=>payCalc(l).net},
    {k:'hold',l:'Hold',t:'sel',o:['','Hold']},{k:'remarks',l:'Remarks'}],
   cols:['no','month','date','status']},
  appraisals:{title:'Performance Review (PMS)',one:'Performance Review',key:'no',pre:'PMS',txn:1,mod:'hr',own:1,edit:['Draft'],summaryTitle:'Score',summary:d=>pmsSummaryHTML(d),beforeSave:d=>{d.score=pmsScore(d)},

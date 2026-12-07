@@ -54,14 +54,14 @@ function encashFor(emp,month,cc){if(month.slice(5)!=='12')return {encAmt:0,encNo
 function otRate(cc){const base=company.otBase==='Basic + DA'?n(cc.basic):n(cc.gross);return Math.round(base/(n(company.otDays)||26)/(n(company.otHrsDay)||8)*(company.otMult===''||company.otMult==null?2:n(company.otMult))*100)/100}
 function payCalc(l){const days=n(l.days)||30,paid=Math.max(0,Math.min(n(l.paid),days)),f=paid/days,earned=Math.round(n(l.gross)*f),ot=Math.round(n(l.otHrs)*n(l.otRate)),wage=earned+n(l.incentive)+n(l.otherEarn)+ot,tot=wage+n(l.encAmt);
  const pfB=l.pfMax!=null?pfWage(Math.round(n(l.basic)*f),earned,l.wage50):Math.round(n(l.basic)*f),pf=l.pfOn?(l.pfMax!=null?pfAmt12(pfB,n(l.pfMax)):Math.round(.12*(l.pfCap===false?pfB:Math.min(pfB,15000)))):0,esic=l.esicOn&&wage>0?Math.ceil(.0075*wage):0,pt=l.ptOn?ptAmt(tot):0,tds=paid>0?n(l.tds):0;
- const ded=pf+esic+pt+tds+n(l.canteen)+n(l.advance);return {f,earned,ot,tot,pf,esic,pt,tds,ded,net:tot-ded,erPF:pf,erESIC:l.esicOn&&wage>0?Math.ceil(.0325*wage):0}}
+ const tp=Math.round(n(l.transport)),ded=pf+esic+pt+tds+tp+n(l.canteen)+n(l.advance);return {f,earned,ot,tot,pf,esic,pt,tds,tp,ded,net:tot-ded,erPF:pf,erESIC:l.esicOn&&wage>0?Math.ceil(.0325*wage):0}}
 function paySummaryHTML(d){const L=(d.lines||[]).filter(l=>l.emp).map(l=>({l,c:payCalc(l)})),S=k=>L.reduce((t,x)=>t+x.c[k],0),H=L.filter(x=>x.l.hold==='Hold');
  const k=(l,v,h)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${h?`<small>${h}</small>`:''}</div>`;
  return `<div class="kpis">${k('Employees',L.length,d.month?monthName(d.month):'')}${k('Gross earned',inr(S('tot')))}${k('Deductions',inr(S('ded')),`PF ${inr(S('pf'))} · ESIC ${inr(S('esic'))} · PT ${inr(S('pt'))}`)}${k('Net pay',inr(S('net')))}${k('On hold',H.length,H.length?inr(H.reduce((t,x)=>t+x.c.net,0)):'')}${k('Cost to company',inr(S('tot')+S('erPF')+S('erESIC')),`Employer PF ${inr(S('erPF'))} · ESIC ${inr(S('erESIC'))}`)}</div>`}
 function psRows(l){const c=payCalc(l),pr=x=>Math.round(n(x)*c.f);
  const E=[...(l.comps?l.comps.map(x=>[x.n,pr(x.a)]):[['Basic + DA',pr(l.basic)],['HRA',pr(l.hra)],['Conveyance',pr(l.conv)],['Special allowance',pr(l.special)],['Other allowance',pr(l.other)]]),[`Overtime (${dq(n(l.otHrs))} h)`,c.ot],['Incentive',n(l.incentive)],['Arrears / other',n(l.otherEarn)],[`Leave encashment${l.encNote?' ('+l.encNote+')':''}`,n(l.encAmt)]].filter(x=>x[1]);
  const sumE=E.reduce((t,x)=>t+x[1],0);if(E.length&&sumE!==c.tot){const j=E.findIndex(x=>/special/i.test(x[0]));E[j>=0?j:0][1]+=c.tot-sumE}   // rounding goes to the last line
- const D=[['Provident Fund',c.pf],['ESIC',c.esic],['Professional Tax',c.pt],['TDS',c.tds],['Canteen',n(l.canteen)],['Advance / other',n(l.advance)]].filter(x=>x[1]);
+ const D=[['Provident Fund',c.pf],['ESIC',c.esic],['Professional Tax',c.pt],['TDS',c.tds],['Transportation',c.tp],['Canteen',n(l.canteen)],['Advance / other',n(l.advance)]].filter(x=>x[1]);
  return {c,E,D}}
 function payslipBody(run,l){const e=get('employees',l.emp)||{},{c,E,D}=psRows(l),co=company,dep=get('departments',e.dept)?.name||'';
  const rows=Math.max(E.length,D.length);
