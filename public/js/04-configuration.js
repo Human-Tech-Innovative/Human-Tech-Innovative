@@ -351,14 +351,14 @@ const ENT={
   {k:'purpose',l:'Purpose (direct consumption)',t:'sel',o:['Consumable','Spare Parts','Maintenance','Quality / Testing','Sample','Other','Production'],req:1,def:'Consumable'},
   {k:'mo',l:'Against Production Order',t:'ref',r:'prods',ro:1,when:d=>!!d.mo},{k:'needBy',l:'Required By',t:'date'},
   {k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'qty',l:'Requested Qty',t:'num',req:1},{k:'issued',l:'Issued',t:'ro'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'avail',l:'Stock Available (all stores, excl. WIP)',calc:(d,l)=>stockAllText(l.item)},{k:'qty',l:'Requested Qty',t:'num',req:1},{k:'issued',l:'Issued',t:'ro'}],
   cols:['no','date','dept','requestedBy','purpose','mo','status']},
  mins:{title:'Direct Material Issues',one:'Direct Material Issue',key:'no',pre:'MIN',txn:1,mod:'stores',edit:['Draft','Rejected'],noAdd:1,fields:[
   {k:'no',l:'Issue Number',t:'ro'},{k:'date',l:'Issue Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},
   {k:'mr',l:'Material Request',t:'ref',r:'mrs',req:1,flt:x=>['Approved','Partially Issued'].includes(x.status)},
   {k:'dept',l:'Department',t:'ref',r:'departments',ro:1},{k:'wh',l:'Default Store (optional, each line can differ)',t:'ref',r:'warehouses'},
   {k:'issuedTo',l:'Handed Over To',t:'ref',r:'employees',flt:x=>x.active!==false,req:1},{k:'status',l:'Status',t:'ro',def:'Draft'}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses'},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'avail',l:'Stock Available (supplier · code)',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.wh)},{k:'qty',l:'Issue Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'avail',l:'Stock Available (supplier · code)',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.wh)},{k:'qty',l:'Issue Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
   cols:['no','date','mr','dept','wh','issuedTo','status']},
  mrets:{title:'Material Returns',one:'Material Return Note',key:'no',pre:'MRN',txn:1,mod:'stores',edit:['Draft','Rejected'],fields:[
   {k:'no',l:'Return Number',t:'ro'},{k:'date',l:'Return Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},{k:'dept',l:'Returned By Department',t:'ref',r:'departments',req:1},
@@ -375,7 +375,7 @@ const ENT={
   {k:'toWh',l:'Transfer To (WIP)',t:'ref',r:'warehouses',req:1,def:()=>wipWh()},
   {k:'requestedBy',l:'Requested By',t:'ref',r:'employees',flt:x=>x.active!==false,req:1,def:()=>myEmp()},{k:'needBy',l:'Required By',t:'date'},
   {k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'qty',l:'Requested Qty',t:'num',req:1},{k:'moved',l:'Transferred',t:'ro'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'avail',l:'Stock Available (all stores, excl. WIP)',calc:(d,l)=>stockAllText(l.item)},{k:'qty',l:'Requested Qty',t:'num',req:1},{k:'moved',l:'Transferred',t:'ro'}],
   cols:['no','date','against','mo','item','toWh','requestedBy','status']},
  mtns:{title:'Material Transfers (Store → WIP)',one:'Material Transfer Note',key:'no',pre:'MTN',txn:1,mod:'stores',edit:['Draft','Rejected'],noAdd:1,delLine:1,fields:[
   {k:'no',l:'Transfer Number',t:'ro'},{k:'date',l:'Transfer Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},
@@ -383,7 +383,7 @@ const ENT={
   {k:'against',l:'Transfer Against',t:'ro'},{k:'mo',l:'Production Order',t:'ref',r:'prods',ro:1,when:d=>!!d.mo},
   {k:'fromWh',l:'Default From (Store, optional, each line can differ)',t:'ref',r:'warehouses'},{k:'toWh',l:'To (WIP)',t:'ref',r:'warehouses',ro:1},
   {k:'receivedBy',l:'Received By (Production)',t:'ref',r:'employees',flt:x=>x.active!==false,req:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses'},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,l.sup||'')},{k:'avail',l:'Stock Available (supplier · code)',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.fromWh)},{k:'qty',l:'Transfer Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,l.sup||'')},{k:'avail',l:'Stock Available (supplier · code)',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.fromWh)},{k:'qty',l:'Transfer Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
   cols:['no','date','mtr','against','mo','fromWh','toWh','receivedBy','status']},
  qcs:{title:'QC Inspections',one:'QC Inspection',key:'no',pre:'QC',txn:1,mod:'quality',edit:['Pending'],noAdd:1,noNew:1,fields:[
   {k:'no',l:'QC Number',t:'ro'},{k:'date',l:'Created On',t:'date',ro:1},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},{k:'source',l:'Source',t:'ro'},{k:'ref',l:'Source Document',t:'ro'},

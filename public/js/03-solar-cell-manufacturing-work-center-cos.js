@@ -132,6 +132,12 @@ function reqStockErr(v,d){return ''} // requests carry no store; stock is checke
 const whOfType=t=>list('warehouses').find(w=>w.type===t&&w.active!==false)?.code||'';
 const wipWh=()=>whOfType('Work in Progress')||(get('warehouses','WIP')?'WIP':'');
 const storeWh=()=>whOfType('Raw Material')||(get('warehouses','RM')?'RM':'');
+const isWipWh=w=>w.type==='Work in Progress';
+// stock of an item in every store except WIP, for the request screens: 'RM: 7 · FG: 3 — total 10 Nos'
+function stockAllText(item){if(!item)return '';if(!isStocked(item))return 'Not a stock item';
+ const rows=list('warehouses').filter(w=>!isWipWh(w)&&w.active!==false).map(w=>[w.code,onHand(item,w.code)]).filter(([,q])=>q>1e-9);
+ if(!rows.length)return 'No stock in any store';const tot=rows.reduce((t,[,q])=>t+q,0),u=get('items',item)?.uom||'';
+ return rows.map(([c,q])=>c+': '+q3(q)).join(' · ')+' — total '+q3(tot)+(u?' '+u:'')}
 // transfer requests of a production order (not rejected / closed) and what is still to be requested
 const mtrFor=mo=>list('mtrs').filter(m=>m.mo===mo&&!['Rejected','Closed'].includes(m.status));
 function mtrPending(mo,skipNo){const d=get('prods',mo);if(!d)return [];const asked={};for(const m of mtrFor(mo))if(m.no!==skipNo)for(const l of m.lines||[])asked[l.item]=(asked[l.item]||0)+n(l.qty);
