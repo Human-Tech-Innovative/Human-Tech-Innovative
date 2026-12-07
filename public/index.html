@@ -424,6 +424,13 @@ label.tg{display:flex;align-items:center;gap:6px;text-transform:none;letter-spac
 .nav .brand b{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;font-size:19px;line-height:1.2}
 .navin{min-height:80px}.mgb{padding:13px 12px}.who>.mgb{padding-block:12px}
 @media (max-width:600px){.brand .tag{display:none}.nav .brand b{font-size:15px}}a.co{color:var(--ink);text-decoration:none}a.co:hover{color:var(--accent)}
+details.msel{position:relative;min-width:0}
+details.msel>summary{list-style:none;cursor:pointer;flex:none;width:100%;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.msel>summary::-webkit-details-marker{display:none}
+details.msel>summary:after{content:' \25BE';color:var(--muted,#888)}
+.msel-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;max-height:320px;overflow:auto;background:var(--surface,#fff);border:1px solid var(--line);border-radius:6px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.msel-row{display:flex;gap:8px;align-items:center;padding:5px 6px;cursor:pointer;white-space:nowrap}
+.msel-top{display:flex;justify-content:flex-end;margin-bottom:4px}
 </style>
 
 </head>
