@@ -37,7 +37,7 @@ function seriesHTML(){if(!serDirty)serDraft=clone(Object.fromEntries([...SER_MAS
 const mrFor=mo=>list('mrs').filter(m=>m.mo===mo&&!['Rejected','Closed'].includes(m.status));
 const deptName=c=>get('departments',c)?.name||c||'';
 const mrPending=d=>(d.lines||[]).map(l=>({item:l.item,pend:+Math.max(0,n(l.qty)-n(l.issued)).toFixed(3)})).filter(x=>x.item&&x.pend>0);
-const mrShort=d=>mrPending(d).filter(x=>isStocked(x.item)).map(x=>({...x,short:+Math.max(0,x.pend-Math.max(0,onHand(x.item,d.wh))).toFixed(3)})).filter(x=>x.short>0);
+const mrShort=d=>mrPending(d).filter(x=>isStocked(x.item)).map(x=>({...x,short:+Math.max(0,x.pend-Math.max(0,onHand(x.item))).toFixed(3)})).filter(x=>x.short>0);
 function allocTo(lines,item,qty,key){let left=qty;for(const l of lines.filter(x=>x.item===item)){const t=Math.min(left,n(l.qty)-n(l[key]));if(t>0){l[key]=+(n(l[key])+t).toFixed(3);left-=t}}return left}
 async function prOrdered(po){if(!po.pr)return;const pr=get('prs',po.pr);if(!pr)return;const p=clone(pr);for(const l of po.lines||[])allocTo(p.lines,l.item,n(l.qty),'ordered');
  p.status=p.lines.every(x=>n(x.ordered)>=n(x.qty)-1e-6)?'Ordered':'Partially Ordered';p.log=[...(p.log||[]),{at:Date.now(),by:me.id||'',act:`Ordered on ${po.no}`}];await put('prs',sid(p.no),p)}

@@ -128,9 +128,7 @@ function stockBySup(item,wh){const m={};if(!item||!wh)return [];for(const b of b
 function stockText(item,wh){if(!item)return '';if(!isStocked(item))return 'Not a stock item';if(!wh)return 'Pick the store first';const r=stockBySup(item,wh);if(!r.length)return 'No stock in '+wh;
  const u=get('items',item)?.uom||'';return r.map(x=>{const c=x.sup?scodeFor(item,x.sup):'';return `${x.sup?(get('suppliers',x.sup)?.name||x.sup):'No supplier'}${c?` (${c})`:''}: ${q3(x.qty)} ${u}`.trim()}).join('; ')+(r.length>1?`; Total: ${q3(r.reduce((t,x)=>t+x.qty,0))} ${u}`:'')}
 // a request can only be raised for stock that is in the store
-function reqStockErr(v,d){if(!['mtrs','mrs'].includes(v))return '';const wh=reqWh(d),need={};for(const l of d.lines||[])if(l.item&&n(l.qty)>0&&isStocked(l.item))need[l.item]=(need[l.item]||0)+n(l.qty);
- const short=Object.entries(need).map(([it,q])=>[it,q,onHand(it,wh)]).filter(([,q,h])=>h<q-1e-6);
- return short.length?`Not enough stock in ${wh||'the store'}: `+short.map(([it,q,h])=>`${it} needs ${q3(q)}, available ${q3(h)}`).join('; ')+'. Request only what is in stock.':''}
+function reqStockErr(v,d){return ''} // requests carry no store; stock is checked per line when issued or transferred
 const whOfType=t=>list('warehouses').find(w=>w.type===t&&w.active!==false)?.code||'';
 const wipWh=()=>whOfType('Work in Progress')||(get('warehouses','WIP')?'WIP':'');
 const storeWh=()=>whOfType('Raw Material')||(get('warehouses','RM')?'RM':'');
