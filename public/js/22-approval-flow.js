@@ -75,13 +75,14 @@ const ACT={
    openNew('prs',{dept:d.dept,mr:d.no,priority:'Urgent',purpose:`Shortage for material request ${d.no}`,lines:s.map(x=>({item:x.item,qty:x.short,rate:n(get('items',x.item)?.stdCost)}))});return 'nav'}},
  mins:{post:async d=>{const mr=get('mrs',d.mr);if(!mr)fail('Material request not found.');if(!['Approved','Partially Issued'].includes(mr.status))fail(`${mr.no} is ${mr.status}; only approved requests can be issued.`);
    const m=clone(mr),need={};
-   for(const l of d.lines)if(n(l.qty)>0){const k=l.item+'|'+String(l.batch||'').trim();need[k]=(need[k]||0)+n(l.qty)}
+   const W=l=>l.wh||d.wh;
+   for(const l of d.lines)if(n(l.qty)>0){if(isStocked(l.item)&&!W(l))fail(`Select the store for ${l.item}.`);const k=l.item+'|'+W(l)+'|'+String(l.batch||'').trim();need[k]=(need[k]||0)+n(l.qty)}
    if(!Object.keys(need).length)fail('Enter an issue quantity on at least one line.');
-   for(const [k,q] of Object.entries(need)){const [it,b]=k.split('|');if(!isStocked(it))continue;const have=b?batchQty(it,d.wh,b):onHand(it,d.wh);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}: only ${q3(have)} in ${d.wh}, this issue needs ${q3(q)}.`)}
+   for(const [k,q] of Object.entries(need)){const [it,w,b]=k.split('|');if(!isStocked(it))continue;const have=b?batchQty(it,w,b):onHand(it,w);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}: only ${q3(have)} in ${w}, this issue needs ${q3(q)}.`)}
    for(const l of d.lines)if(n(l.qty)>0&&allocTo(m.lines,l.item,n(l.qty),'issued')>1e-6)fail(`${l.item}: issuing more than requested on ${mr.no}.`);
    let k=0,val=0;const done=[];
-   for(const l of d.lines.filter(l=>n(l.qty)>0)){const rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,d.wh,n(l.qty),String(l.batch||'').trim());
-    await addLedger(al.map(a=>({id:'MIN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Material Issue',ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate,party:deptName(d.dept),batch:a.batch,sup:a.sup,exp:a.exp})));
+   for(const l of d.lines.filter(l=>n(l.qty)>0)){const rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,W(l),n(l.qty),String(l.batch||'').trim());
+    await addLedger(al.map(a=>({id:'MIN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Material Issue',ref:d.no,item:l.item,wh:W(l),qty:-a.qty,rate,party:deptName(d.dept),batch:a.batch,sup:a.sup,exp:a.exp})));
     val+=n(l.qty)*rate;done.push({item:l.item,qty:n(l.qty)});l.sup=oneSup(al);const bs=al.filter(a=>a.batch);if(bs.length)l.batch=bs.map(a=>bs.length>1?`${a.batch}×${q3(a.qty)}`:a.batch).join(', ')}
    m.status=m.lines.every(x=>n(x.issued)>=n(x.qty)-1e-6)?'Issued':'Partially Issued';m.log=[...(m.log||[]),{at:Date.now(),by:me.id||'',act:`Issued on ${d.no}`}];await put('mrs',sid(m.no),m);
    if(m.mo){const mo=get('prods',m.mo);if(mo&&['Released','In Progress'].includes(mo.status)){const o=clone(mo);o.issuedValue=+(n(o.issuedValue)+val).toFixed(2);const iss=o.issued||[];
@@ -174,13 +175,13 @@ const ACT={
   approve:d=>{d.status='Approved';d.approvedBy=me.id},reject:d=>{d.status='Rejected'},close:d=>{d.status='Closed'},
   mkmtn:d=>{openNew('mtns',{mtr:d.no,receivedBy:d.requestedBy||''});return 'nav'}},
  mtns:{post:async d=>{const m=get('mtrs',d.mtr);if(!m)fail('Transfer request not found.');if(!['Approved','Partially Transferred'].includes(m.status))fail(`${m.no} is ${m.status}.`);
-  if(!d.toWh)fail('The request has no WIP warehouse.');if(d.fromWh===d.toWh)fail('From and To warehouse are the same.');
+  const FW=l=>l.wh||d.fromWh;if(!d.toWh)fail('The request has no WIP warehouse.');if(d.lines.some(l=>n(l.qty)>0&&!FW(l)))fail('Select the From (Store) on every transfer line.');if(d.lines.some(l=>n(l.qty)>0&&FW(l)===d.toWh))fail('From and To warehouse are the same.');
   const x=clone(m);let k=0;const lines=d.lines.filter(l=>n(l.qty)>0);if(!lines.length)fail('Enter a transfer qty on at least one line.');
   for(const l of lines){const left=x.lines.filter(y=>y.item===l.item).reduce((t,y)=>t+n(y.qty)-n(y.moved),0);if(n(l.qty)>left+1e-6)fail(`${l.item}: only ${q3(left)} pending on ${m.no}.`);
-   if(isStocked(l.item)){const have=String(l.batch||'').trim()?batchQty(l.item,d.fromWh,cleanBatch(l.batch)):onHand(l.item,d.fromWh);if(have<n(l.qty)-1e-6)fail(`${l.item}: only ${q3(have)} in ${d.fromWh}.`)}}
-  for(const l of lines){const q=n(l.qty),rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,d.fromWh,q,cleanBatch(l.batch));const dt=d.postDate||d.date;
-   await addLedger(al.flatMap(a=>[{id:'MTNO-'+d.no+'-'+k,date:dt,type:'Transfer Out',ref:d.no,item:l.item,wh:d.fromWh,qty:-a.qty,rate,party:d.toWh,batch:a.batch,sup:a.sup,exp:a.exp},
-    {id:'MTNI-'+d.no+'-'+(k++),date:dt,type:'Transfer In',ref:d.no,item:l.item,wh:d.toWh,qty:a.qty,rate,party:d.fromWh,batch:a.batch,sup:a.sup,exp:a.exp}]));
+   if(isStocked(l.item)){const have=String(l.batch||'').trim()?batchQty(l.item,FW(l),cleanBatch(l.batch)):onHand(l.item,FW(l));if(have<n(l.qty)-1e-6)fail(`${l.item}: only ${q3(have)} in ${FW(l)}.`)}}
+  for(const l of lines){const q=n(l.qty),rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,FW(l),q,cleanBatch(l.batch));const dt=d.postDate||d.date;
+   await addLedger(al.flatMap(a=>[{id:'MTNO-'+d.no+'-'+k,date:dt,type:'Transfer Out',ref:d.no,item:l.item,wh:FW(l),qty:-a.qty,rate,party:d.toWh,batch:a.batch,sup:a.sup,exp:a.exp},
+    {id:'MTNI-'+d.no+'-'+(k++),date:dt,type:'Transfer In',ref:d.no,item:l.item,wh:d.toWh,qty:a.qty,rate,party:FW(l),batch:a.batch,sup:a.sup,exp:a.exp}]));
    l.sup=oneSup(al);const bs=al.filter(a=>a.batch);if(bs.length&&!String(l.batch||'').trim())l.batch=bs.map(a=>`${a.batch}×${q3(a.qty)}`).join(', ');
    let left=q;for(const y of x.lines.filter(y=>y.item===l.item)){const t=Math.min(left,n(y.qty)-n(y.moved));if(t>0){y.moved=+(n(y.moved)+t).toFixed(3);left-=t}}}
   x.status=x.lines.every(y=>n(y.moved)>=n(y.qty)-1e-6)?'Transferred':'Partially Transferred';await put('mtrs',sid(x.no),x);d.status='Posted'}},
@@ -296,7 +297,7 @@ function onField0(v,k,d){
  if(v==='items'&&k==='type'){const t=get('itemtypes',d.type);d.stocked=t?t.inventory!==false:true;if(!groupsOf(d.type).includes(d.group)){d.group='';d.subgroup=''}else if(d.subgroup&&!subsOf(d.type,d.group).includes(d.subgroup))d.subgroup='';applyGroup(d);return 1}
  if(v==='items'&&(k==='group'||k==='subgroup')){if(k==='group'&&!subsOf(d.type,d.group).includes(d.subgroup))d.subgroup='';applyGroup(d);return 1}
  const wh=t=>list('warehouses').find(w=>w.type===t)?.code;
- if(v==='mins'&&k==='mr'){const m=get('mrs',d.mr);d.dept=m?.dept||'';d.wh=m?.wh||d.wh||'';if(m&&!d.issuedTo)d.issuedTo=m.requestedBy||'';d.lines=m?mrPending(m).map(x=>({item:x.item,qty:x.pend,batch:''})):[];return 1}
+ if(v==='mins'&&k==='mr'){const m=get('mrs',d.mr);d.dept=m?.dept||'';d.wh=m?.wh||d.wh||'';if(m&&!d.issuedTo)d.issuedTo=m.requestedBy||'';d.lines=m?mrPending(m).map(x=>({item:x.item,qty:x.pend,batch:'',wh:d.wh||''})):[];return 1}
  if(v==='mrets'&&k==='min'){const m=get('mins',d.min);if(m){d.dept=m.dept;d.wh=d.wh||m.wh;d.lines=(m.lines||[]).filter(l=>n(l.qty)>0).map(l=>({item:l.item,qty:l.qty,batch:/[×,]/.test(String(l.batch||''))?'':(l.batch||''),sup:l.sup||''}))}return 1}
  if(v==='mrs'&&k==='mo'){const m=get('prods',d.mo);if(m){d.wh=m.rmWh||d.wh;if(!(d.lines||[]).some(l=>l.item))d.lines=bomReq(m).map(r=>({item:r.item,qty:r.qty}))}return 1}
  if((v==='mrs'||v==='mins')&&k==='wh')return 1;
@@ -304,7 +305,7 @@ function onField0(v,k,d){
  if(v==='mtrs'&&k==='mo'){const m=get('prods',d.mo);d.item=m?.item||'';if(m?.rmWh)d.toWh=m.rmWh;d.lines=m?mtrPending(m.no,d.no):[];return 1}
  if(v==='mtrs'&&k==='against'){if(d.against!=='Production'){d.mo='';d.item=''}if(!(d.lines||[]).length)d.lines=[{}];return 1}
  if(v==='mtns'&&k==='mtr'){const m=get('mtrs',d.mtr);d.mo=m?.mo||'';d.against=m?.against||'Production';d.fromWh=m?.fromWh||'';d.toWh=m?.toWh||'';d.receivedBy=d.receivedBy||m?.requestedBy||'';
-  d.lines=(m?.lines||[]).filter(l=>n(l.qty)-n(l.moved)>0).map(l=>({item:l.item,qty:+(n(l.qty)-n(l.moved)).toFixed(3),batch:''}));return 1}
+  d.lines=(m?.lines||[]).filter(l=>n(l.qty)-n(l.moved)>0).map(l=>({item:l.item,qty:+(n(l.qty)-n(l.moved)).toFixed(3),batch:'',wh:d.fromWh||''}));return 1}
  if(v==='grns'&&k==='against'){if(d.against==='Direct'){if(d.po){d.po='';d.supplier='';d.pos='';d.lines=[]}if(!(d.lines||[]).length)d.lines=[{}]}
   else if(!d.po){d.supplier='';d.pos='';d.lines=[]}return 1}
  if(v==='gatepasses'&&k==='vendor'){const x=get('suppliers',d.vendor);if(x){d.party=x.name;d.partyAddr=x.address||d.partyAddr||'';d.partyGstin=x.gstin||'';d.contact=d.contact||[x.contact,x.phone].filter(Boolean).join(' · ')}return 1}

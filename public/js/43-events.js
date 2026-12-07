@@ -31,10 +31,10 @@ async function modalClick(e){const a=e.target.closest('[data-act]')?.dataset.act
   const errs=[],ch=[];document.querySelectorAll('[data-cbl]').forEach(el=>{const nb=el.value;if(!nb)return;const i=+el.dataset.cbl,l=x.lines[i],all=Object.entries(S.ledger||{}).filter(([,e])=>e.ref===x.no&&e.item===l.item&&(e.type==='Transfer Out'||e.type==='Transfer In'));
    const outs=all.filter(([,e])=>e.type==='Transfer Out'),ins=all.filter(([,e])=>e.type==='Transfer In');if(!outs.length)return;
    const ob=outs[0][1].batch||'';if(outs.some(([,e])=>(e.batch||'')!==ob)){errs.push(`${l.item}: this line has several batches`);return}
-   if(nb===ob)return;const q=outs.reduce((t,[,e])=>t-n(e.qty),0),have=batchQty(l.item,x.fromWh,nb),left=batchQty(l.item,x.toWh,ob);
+   if(nb===ob)return;const q=outs.reduce((t,[,e])=>t-n(e.qty),0),have=batchQty(l.item,l.wh||x.fromWh,nb),left=batchQty(l.item,x.toWh,ob);
    if(have<q-1e-6)errs.push(`${l.item}: batch ${nb} has only ${q3(have)} in ${x.fromWh}`);
    if(left<q-1e-6)errs.push(`${l.item}: batch ${ob||'(none)'} has only ${q3(left)} left in ${x.toWh} (already used or moved)`);
-   const src=batchChoices(l.item,x.fromWh).find(b=>b.batch===nb)||{};l.batch=nb;ch.push({item:l.item,ob,nb,outs,ins,sup:src.sup||'',exp:src.exp||''})});
+   const src=batchChoices(l.item,l.wh||x.fromWh).find(b=>b.batch===nb)||{};l.batch=nb;ch.push({item:l.item,ob,nb,outs,ins,sup:src.sup||'',exp:src.exp||''})});
   if(errs.length){toast(errs.join(' · '),1);return}
   if(!ch.length){mclose();return}
   for(const c of ch)for(const [id,e] of [...c.outs,...c.ins])await put('ledger',id,{...e,batch:c.nb,sup:c.sup,exp:c.exp});
