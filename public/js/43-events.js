@@ -1,6 +1,10 @@
 /* ---------- events ---------- */
 $('#menuBtn').onclick=()=>openLauncher();
 document.addEventListener('click',e=>{if(st.menu&&e.target.isConnected&&!e.target.closest('.mg')){st.menu=null;renderChrome()}});
+// multi-select report filters: clear button, and close the list on outside click
+document.addEventListener('click',e=>{const c=e.target.closest?.('[data-msclr]');if(c){e.preventDefault();e.stopPropagation();st.filt=[];st.msOpen=c.dataset.msclr;render();return}
+ document.querySelectorAll('details.msel[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains('msel')){if(d.open)st.msOpen=d.dataset.msid;else if(st.msOpen===d.dataset.msid)st.msOpen=null}},true);
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)withBusy(()=>importFile(f),'Reading file…')});
 $('#modal').addEventListener('click',e=>{if(BUSY.n){e.preventDefault();e.stopPropagation();return}const a=e.target.closest('[data-act]')?.dataset.act;if(a)withBusy(()=>modalClick(e),busyMsgFor(a));else modalClick(e)});
 async function modalClick(e){const a=e.target.closest('[data-act]')?.dataset.act;if(e.target.id==='modal'||a==='mclose')mclose();
@@ -200,7 +204,7 @@ V.addEventListener('change',async e=>{const t=e.target,d=st.draft;
  if(t.id==='clogo'){const f=t.files[0];if(!f)return;try{coDraft.logo=await shrinkLogo(f);coDirty=true;render();toast('Logo ready. Click Save to keep it.')}catch(x){toast(x.message||'Could not read that image.',1)}return}
  if(t.id==='gpm'){st.gpm=t.value||'';render();return}
  if(t.dataset.boef){st.boef={...(st.boef||{}),[t.dataset.boef]:t.type==='checkbox'?t.checked:t.value};render();return}
- if(t.id==='whf'){st.filt=t.value;['batches','expiry'].includes(st.view)?render():fillReport();return}
+ if(t.dataset.ms){st.filt=[...document.querySelectorAll(`input[data-ms="${t.dataset.ms}"]:checked`)].map(x=>x.value);st.msOpen=t.dataset.ms;render();return}
  if(t.id==='mf'){st.month=t.value||curMonth();render();return}
  if(t.id==='mf2'||t.id==='mf3'){st.month=t.value||curMonth();render();return}
  if(t.id==='psm'){st.pm=t.value;render();return}
@@ -208,8 +212,7 @@ V.addEventListener('change',async e=>{const t=e.target,d=st.draft;
  if(t.id==='ocd'){st.ocd=t.value;render();return}
  if(t.id==='dfilt'){st.dfilt=t.value;render();return}
  if(t.id==='yf'){st.year=String(t.value||today().slice(0,4));render();return}
- if(t.id==='wcf'){st.filt=t.value;render();return}
- if(t.dataset.urole){const id=t.dataset.urole;try{await API.j('PATCH','/api/users/'+enc(id),{role:t.value});toast('Role updated')}catch(x){toast(x.message,1);render()}return}
+  if(t.dataset.urole){const id=t.dataset.urole;try{await API.j('PATCH','/api/users/'+enc(id),{role:t.value});toast('Role updated')}catch(x){toast(x.message,1);render()}return}
  if(t.dataset.ck){coDraft[t.dataset.ck]=t.value;coDirty=true;if(t.dataset.ck==='uiFont'||t.dataset.ck==='uiSize'){applyLook(coDraft);render()}return}if(!d)return;
  if(t.dataset.k){d[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.type==='checkbox')sumRefresh();if((t.tagName==='SELECT'||t.type==='date'||(t.type==='checkbox'&&ENT[st.view]?.fields.some(f=>f.when))||LIVE_K[st.view]?.includes(t.dataset.k))&&(onField(st.view,t.dataset.k,d)|(t.type==='checkbox')|(['supplier','wh','fromWh'].includes(t.dataset.k)&&(ENT[st.view].lines||[]).some(f=>f.calc)))){const y=scrollY,fk=(Date.now()-(window._pdAt||0)<800&&window._pdId!==t.id&&window._pdId)||(document.activeElement!==t&&document.activeElement?.id);render();scrollTo(0,y);if(fk){const el=document.getElementById(fk);if(el&&el!==document.activeElement)el.focus({preventScroll:true})}else if(Date.now()-(window._tabAt||0)<500&&t.id){const all=[...V.querySelectorAll('input:not([readonly]):not([disabled]),select:not([disabled]),textarea')],i=all.findIndex(x=>x.id===t.id),nx=all[i+(window._tabBack?-1:1)];nx?.focus({preventScroll:true})}}return}   // keep the field the user clicked or tabbed into
  if(t.dataset.li!=null&&t.tagName==='SELECT'){const l=d.lines[+t.dataset.li];l[t.dataset.lk]=t.value;onLine(st.view,t.dataset.lk,l);const y=scrollY;render();scrollTo(0,y)}});
