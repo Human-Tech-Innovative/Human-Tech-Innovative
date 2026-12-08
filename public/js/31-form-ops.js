@@ -67,11 +67,11 @@ async function grnSyncQc(x){
  const gl=(x.lines||[]).filter(g=>n(g.qty)>0&&isQC(g.item));
  for(const q of list('qcs').filter(q=>q.ref===x.no&&q.source==='GRN'&&q.status==='Completed')){
   const nq=clone(q),occ={};
-  for(const l of nq.lines||[]){const k=occ[l.item]||0;occ[l.item]=k+1;const g=gl.filter(z=>z.item===l.item)[k];if(g){l.batch=g.batch||'';l.rate=n(g.rate)}}
+  for(const l of nq.lines||[]){const k=occ[l.item]||0;occ[l.item]=k+1;const g=gl.filter(z=>z.item===l.item)[k];if(g){l.batch=g.batch||'';l.rate=n(g.rate);l.exp=g.exp||''}}
   await put('qcs',sid(nq.no),nq);
   for(const [id,e] of Object.entries(S.ledger||{})){
    if(!e||e.ref!==nq.no)continue;const k=Number(String(id).split('-').pop()),line=nq.lines?.[k];if(!line)continue;
-   await put('ledger',id,{...e,batch:line.batch||'',rate:n(line.rate),value:+(n(e.qty)*n(line.rate)).toFixed(2)})}}
+   await put('ledger',id,{...e,batch:line.batch||'',exp:line.exp||'',rate:n(line.rate),value:+(n(e.qty)*n(line.rate)).toFixed(2)})}}
 }
 // Batch expiry changed (stock journal, qty 0 line): every ledger row and every document line of that batch takes the new expiry.
 const BATCH_DOCS=['grns','mins','mrets','mtns','dispatches','sinv','pinv','qcs','journals','rgprets','gatepasses'];

@@ -54,7 +54,7 @@ const ACT={
  qcs:{post:async d=>{for(const l of d.lines){const a=n(l.accepted),r=n(l.rejected);if(a<0||r<0)fail('Quantities can’t be negative.');if(Math.abs(a+r-n(l.qty))>1e-6)fail(`${l.item}: accepted + rejected must equal ${q3(l.qty)}.`)}
    const rejWh=list('warehouses').find(w=>w.type==='Rejected / Scrap')?.code;if(d.lines.some(l=>n(l.rejected)>0)&&!rejWh)fail('Create a warehouse with type “Rejected / Scrap” for rejected stock.');
    for(const l of d.lines){if(!isStocked(l.item))continue;const have=batchQty(l.item,d.holdWh,l.batch||'',l.sup||'')||(l.batch?0:batchBal(l.item,d.holdWh).filter(x=>!x.batch&&x.sup===(l.sup||'')).reduce((t,x)=>t+x.qty,0));if(have<n(l.qty)-1e-6)fail(`${l.item}: only ${q3(have)} left in ${d.holdWh}.`)}
-   const rows=[];d.lines.forEach((l,k)=>{const base={date:d.postDate||today(),ref:d.no,item:l.item,rate:n(l.rate),party:d.party||'',batch:l.batch||'',sup:l.sup||'',exp:''};
+   const rows=[];d.lines.forEach((l,k)=>{const base={date:d.postDate||today(),ref:d.no,item:l.item,rate:n(l.rate),party:d.party||'',batch:l.batch||'',sup:l.sup||'',exp:l.exp||''};
     rows.push({...base,id:'QCO-'+d.no+'-'+k,type:'QC release',wh:d.holdWh,qty:-n(l.qty)});
     if(n(l.accepted)>0)rows.push({...base,id:'QCA-'+d.no+'-'+k,type:'QC accepted',wh:d.wh,qty:n(l.accepted)});
     if(n(l.rejected)>0)rows.push({...base,id:'QCR-'+d.no+'-'+k,type:'QC rejected',wh:rejWh,qty:n(l.rejected)})});
@@ -126,7 +126,7 @@ const ACT={
    await addLedger(qcl.map((l,i)=>({id:'GRNQ-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN (QC hold)',ref:d.no,item:l.item,wh:hold,qty:n(l.qty),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||'',exp:l.exp||''})));
    const doneQ=new Set(list('qcs').filter(q=>q.ref===d.no&&q.source==='GRN'&&q.status==='Completed').flatMap(q=>(q.lines||[]).map(x=>x.item)));
    const pendL=qcl.filter(l=>!doneQ.has(l.item));
-   if(pendL.length){await createQC({source:'GRN',ref:d.no,party:d.supplier,wh:d.wh,holdWh:hold,lines:pendL.map(l=>({item:l.item,batch:l.batch||'',sup:d.supplier,qty:n(l.qty),rate:n(l.rate),accepted:'',rejected:'',remarks:''}))});d.qcPending=true}else d.qcPending=false}
+   if(pendL.length){await createQC({source:'GRN',ref:d.no,party:d.supplier,wh:d.wh,holdWh:hold,lines:pendL.map(l=>({item:l.item,batch:l.batch||'',exp:l.exp||'',sup:d.supplier,qty:n(l.qty),rate:n(l.rate),accepted:'',rejected:'',remarks:''}))});d.qcPending=true}else d.qcPending=false}
   if(p){p.status=p.lines.every(x=>n(x.recv)>=n(x.qty)-1e-6)?'Received':'Partially Received';await put('pos',sid(p.no),p)}d.grand=gstCalc(d).total;d.status='Posted';
   if(d.pos===IMPORT_ST&&!d.boe)setTimeout(()=>toast('Import GRN posted without a Bill of Entry — link the BOE on this GRN before booking its invoice, so stock gets the landed cost.'),600)},
   mkpinv:d=>{if(d.pos===IMPORT_ST&&!d.boe)fail('Link the Bill of Entry on this import GRN first — its landed cost becomes the stock value.');openNew('pinv',{grn:d.no});return 'nav'}},
