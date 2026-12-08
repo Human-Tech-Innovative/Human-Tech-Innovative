@@ -7,7 +7,7 @@ const can=(v,a)=>!readOnly&&R.can(me.roles,ROLEDEFS,v,a);
 const canEnt=v=>can(v,'c')||can(v,'e');
 const canAppr=v=>can(v,'a');
 const viewerOnly=()=>!isAdmin()&&!R.PAGES.some(p=>['c','e','d','a','p'].some(a=>R.can(me.roles,ROLEDEFS,p.key,a)));
-const SETUP_PAGES=['company','users','series','roles','apprflow','menuorder','auditlog','printdesign'];
+const SETUP_PAGES=['company','users','series','roles','apprflow','menuorder','auditlog','printdesign','colsetup'];
 // main menu (All menus tiles) in the order the company chose in Setup → Menu Order
 function navOrdered(ord){ord=ord||company.menuOrder||[];const pos=g=>{const i=ord.indexOf(g);return i<0?999+NAV.findIndex(x=>x[0]===g):i};return [...NAV].sort((a,b)=>pos(a[0])-pos(b[0]))}
 function canSee(v){if(v==='dash'||isAdmin())return true;if(v==='plantdash'&&['prs','pos','grns','stock','prods','sos','qcs','gatepasses','mrs','journals'].some(k=>canSee(k)))return true;if((v==='company'||v==='auditlog')&&R.canDelete(me.roles))return true;if(SETUP_PAGES.includes(v))return false;return R.can(me.roles,ROLEDEFS,v,'v')}

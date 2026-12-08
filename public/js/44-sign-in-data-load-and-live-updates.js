@@ -1,17 +1,17 @@
 /* ---------- sign-in, data load and live updates ---------- */
 let ws=null,wsTry=0,wsTimer=0;
 function showLogin(msg){if(ws){ws.onclose=null;try{ws.close()}catch(e){}ws=null}clearTimeout(wsTimer);
- for(const c of COLS)S[c]={};company={};SERIES={};PRINT={};CUSTOM_ROLES={};APPROVALS={};applyRoles();USERS={};me.id=null;scBar();mode='connecting';ready=false;st.draft=null;mclose();
+ for(const c of COLS)S[c]={};company={};SERIES={};PRINT={};COLW={};CUSTOM_ROLES={};APPROVALS={};applyRoles();USERS={};me.id=null;scBar();mode='connecting';ready=false;st.draft=null;mclose();
  $('#lerr').textContent=msg||'';pwFormReset();$('#login').hidden=false;$('#view').innerHTML='';setTimeout(()=>$('#lemail').focus(),50)}
 function setMe(u){me.id=u.id;me.name=u.name;me.email=u.email;me.empCode=u.empCode||'';me.designation=u.designation||'';me.roles=rolesOf(u.role);me.role=me.roles.join(', ')||'No role';me.owner=me.roles.includes('Admin');me.mustChange=!!u.mustChange;$('#login').hidden=true}
 async function loadAll(){const r=await API.j('GET','/api/all');for(const c of COLS)S[c]={};
- SERIES={};PRINT={};for(const x of r.docs){if(x.collection==='settings'&&x.id==='print')PRINT=x.data||{};if(x.collection==='settings'){if(x.id==='company')company=x.data;if(x.id==='series')SERIES=x.data||{};if(x.id==='roles')CUSTOM_ROLES=x.data||{};if(x.id==='approvals')APPROVALS=x.data||{}}else if(S[x.collection])S[x.collection][x.id]=x.data}
+ SERIES={};PRINT={};COLW={};for(const x of r.docs){if(x.collection==='settings'&&x.id==='print')PRINT=x.data||{};if(x.collection==='settings'){if(x.id==='colwidths')COLW=x.data||{};if(x.id==='company')company=x.data;if(x.id==='series')SERIES=x.data||{};if(x.id==='roles')CUSTOM_ROLES=x.data||{};if(x.id==='approvals')APPROVALS=x.data||{}}else if(S[x.collection])S[x.collection][x.id]=x.data}
  applyRoles();USERS={};for(const u of r.users)USERS[u.id]=u;scBar();mode='live';ready=true;stale=false;computeRole();applyLook();try{localStorage.setItem('erp_logo',company.logo&&company.logo.length<400000?company.logo:'')}catch(e){}if(!st.draft)render();else renderChrome();applyIcons();ensureIcons()}
 async function refreshUsers(){try{const r=await API.j('GET','/api/users');USERS={};for(const u of r.users)USERS[u.id]=u;computeRole();schedule()}catch(e){}}
 function connectWS(){clearTimeout(wsTimer);const p=location.protocol==='https:'?'wss':'ws';const sock=new WebSocket(`${p}://${location.host}/ws`);ws=sock;
  sock.onopen=()=>{if(wsTry>0)loadAll().catch(()=>{});wsTry=0;stale=false;renderChrome()};
  sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-  if(m.t==='doc'){if(m.c==='settings'){if(m.id==='company'){company=m.d||{};applyIcons()}if(m.id==='series')SERIES=m.d||{};if(m.id==='print')PRINT=m.d||{};if(m.id==='roles'){CUSTOM_ROLES=m.d||{};applyRoles();computeRole()}if(m.id==='approvals')APPROVALS=m.d||{}}else if(S[m.c]){if(m.d==null)delete S[m.c][m.id];else S[m.c][m.id]=m.d}schedule()}
+  if(m.t==='doc'){if(m.c==='settings'){if(m.id==='company'){company=m.d||{};applyIcons()}if(m.id==='series')SERIES=m.d||{};if(m.id==='print')PRINT=m.d||{};if(m.id==='colwidths')COLW=m.d||{};if(m.id==='roles'){CUSTOM_ROLES=m.d||{};applyRoles();computeRole()}if(m.id==='approvals')APPROVALS=m.d||{}}else if(S[m.c]){if(m.d==null)delete S[m.c][m.id];else S[m.c][m.id]=m.d}schedule()}
   if(m.t==='users')refreshUsers();
   if(m.t==='reset'){toast(`All transactions were reset by ${m.by||'the Master user'}. Reloading…`);setTimeout(()=>location.reload(),1500)}};
  sock.onclose=e=>{if(ws!==sock)return;ws=null;if(e.code===4001){API.j('GET','/api/me').catch(()=>{});return}

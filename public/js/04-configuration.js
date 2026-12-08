@@ -445,9 +445,9 @@ const NAV=[
    ['meals','Canteen Meal Rates','Canteen & Welfare'],['canteen','Canteen Entries','Canteen & Welfare'],['insurances','Employee Insurance','Canteen & Welfare'],['claims','Insurance Claims','Canteen & Welfare'],
    ['notices','Circulars, News & Policies','Communication'],
    ['resigns','Resignation & Exit','Exit']]],
- ['Setup',[['company','Company Profile','Company & Users'],['users','User Master','Company & Users'],['roles','Role Center','Company & Users'],['apprflow','Approval Flow','Configuration'],['series','Number Series','Configuration'],['printdesign','Print Design','Configuration'],['menuorder','Menu Order','Configuration'],['auditlog','Transaction Log','Configuration']]],
+ ['Setup',[['company','Company Profile','Company & Users'],['users','User Master','Company & Users'],['roles','Role Center','Company & Users'],['apprflow','Approval Flow','Configuration'],['series','Number Series','Configuration'],['printdesign','Print Design','Configuration'],['colsetup','Column Widths','Configuration'],['menuorder','Menu Order','Configuration'],['auditlog','Transaction Log','Configuration']]],
 ];
-const PAGES=['gpdash','boereg','exbondreg','roles','apprflow','series','products','dash','company','users','stock','batches','expiry','ledger','plan','sched','attreg','leavebal','payslips','orgchart','hrdash','plantdash','menuorder','roster','auditlog','printdesign'];
+const PAGES=['gpdash','boereg','exbondreg','roles','apprflow','series','products','dash','company','users','stock','batches','expiry','ledger','plan','sched','attreg','leavebal','payslips','orgchart','hrdash','plantdash','menuorder','roster','auditlog','printdesign','colsetup'];
 const PILL={Pending:'p-warn',Completed:'p-good',Draft:'',Created:'',Approved:'p-info',Released:'p-info',Confirmed:'p-info','In Progress':'p-warn','Partially Received':'p-warn','Partially Dispatched':'p-warn','Partially Returned':'p-warn',Out:'p-warn','Pending Approval':'p-warn',Rejected:'p-bad',Ordered:'p-good','Partially Ordered':'p-warn',Issued:'p-good','Partially Issued':'p-warn',
  Received:'p-good',Posted:'p-good',Finished:'p-good',Dispatched:'p-good',Returned:'p-good',Closed:'p-acc',Done:'p-good','Exit Completed':'p-acc',Cancelled:'p-bad',Active:'p-good','Notice Period':'p-warn',Left:'p-bad'};
 const pill=s=>`<span class="pill ${PILL[s]??''}">${esc(s)}</span>`;
