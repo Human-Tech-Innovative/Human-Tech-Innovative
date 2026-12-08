@@ -436,6 +436,14 @@ table.lines td{white-space:normal;vertical-align:middle;font-size:14px}
 table.lines td:nth-child(2) input,table.lines td:nth-child(2) select{min-width:280px;width:100%}
 table.lines td:nth-child(2){min-width:300px}
 table.lines input:not([type=checkbox]),table.lines select{min-width:0}
+/* compact forms and line tables: more fields and columns per screen, text wraps instead of running out of its column */
+.fgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 8px}
+.fld{gap:2px}
+td{padding:5px 8px}
+table.lines th,table.lines td{padding:3px 5px;white-space:normal;word-break:break-word;vertical-align:middle}
+table.lines input,table.lines select{padding:3px 6px;min-height:30px}
+table.lines td.n{white-space:nowrap}
+.wrapnote{white-space:normal;font-size:11.5px;color:var(--muted);line-height:1.25;margin-top:2px;word-break:break-word}
 </style>
 
 </head>
