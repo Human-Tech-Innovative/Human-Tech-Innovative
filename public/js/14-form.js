@@ -9,7 +9,9 @@ function refOpts(f,cur,d){const rc=ENT[f.r];let rs=list(f.r);if(f.flt)rs=rs.filt
  return `<option value="">— Select —</option>`+rs.map(x=>`<option value="${esc(x[rc.key])}" ${x[rc.key]===cur?'selected':''}${kw(x)}>${esc(refText(f.r,x))}</option>`).join('')}
 // supplier shown by name; the code is added only when two suppliers have the same name, so they can still be told apart
 function supLabel(x){const dup=list('suppliers').filter(s=>s.name===x.name).length>1;return (x.name||x.code)+(dup?' ('+x.code+')':'')}
-function refText(r,x){if(!x)return'';if(r==='suppliers')return supLabel(x);if(r==='boes')return `${x.boeNo||x.no} · ${fmtD(x.boeDate)} · ${get('suppliers',x.supplier)?.name||x.supplier||''}`;const k=ENT[r].key;const nm=(r==='employees'?empFull(x):'')||x.name||(x.supplier?get('suppliers',x.supplier)?.name:x.customer?get('customers',x.customer)?.name:x.item?get('items',x.item)?.name:'');return x[k]+(nm?' · '+nm:'')}
+// items are shown by name only; the code is added only when two items have the same name
+function itemLabel(x){const dup=list('items').filter(i=>i.name===x.name).length>1;return (x.name||x.code)+(dup?' ('+x.code+')':'')}
+function refText(r,x){if(!x)return'';if(r==='suppliers')return supLabel(x);if(r==='items')return itemLabel(x);if(r==='boes')return `${x.boeNo||x.no} · ${fmtD(x.boeDate)} · ${get('suppliers',x.supplier)?.name||x.supplier||''}`;const k=ENT[r].key;const nm=(r==='employees'?empFull(x):'')||x.name||(x.supplier?get('suppliers',x.supplier)?.name:x.customer?get('customers',x.customer)?.name:x.item?get('items',x.item)?.name:'');return x[k]+(nm?' · '+nm:'')}
 function inputHTML(f,v,ro,attr){
  if(f.t==='dyn'){const d=st.draft||{},o=[...f.opts(d)],pl=f.needs&&(ENT[st.view]?.fields.find(x=>x.k===f.needs)?.l||f.needs);
   if(f.needs&&!d[f.needs])return `<select ${attr} disabled><option value="">— Select ${esc(pl)} first —</option></select>`;
@@ -18,7 +20,7 @@ function inputHTML(f,v,ro,attr){
   if(!o.length&&!bad)return `<select ${attr} disabled><option value="">— None set up for this ${esc(pl||'')} —</option></select>`;
   return `<select ${attr} ${ro?'disabled':''}><option value="" ${bad?'':(v?'':'selected')}>— Select —</option>${bad}${o.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
  if(f.t==='sel')return `<select ${attr} ${ro?'disabled':''}><option value="">— Select —</option>${f.o.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
- if(f.t==='ref')return ro?`<input ${attr} readonly value="${esc(v?(f.r==='suppliers'?(get('suppliers',v)?.name||snapOf(st.draft,f.k)||v):ENT[st.view]?.txn&&snapOf(st.draft,f.k)?v+' · '+snapOf(st.draft,f.k):refText(f.r,get(f.r,v))||v):'')}">`:`<select ${attr}>${refOpts(f,v,st.draft||{})}</select>`;
+ if(f.t==='ref')return ro?`<input ${attr} readonly value="${esc(v?(f.r==='suppliers'?(get('suppliers',v)?.name||snapOf(st.draft,f.k)||v):ENT[st.view]?.txn&&snapOf(st.draft,f.k)?snapOf(st.draft,f.k):refText(f.r,get(f.r,v))||v):'')}">`:`<select ${attr}>${refOpts(f,v,st.draft||{})}</select>`;
  if(f.t==='area')return `<textarea ${attr} ${ro?'readonly':''}>${esc(v)}</textarea>`;
  if(f.t==='num')return `<input ${attr} type="number" step="any" inputmode="decimal" ${ro?'readonly':''} value="${esc(v)}">`;
  if(f.t==='date'||f.t==='time')return `<input ${attr} type="${f.t}" ${ro?'readonly':''} value="${esc(v)}">`;

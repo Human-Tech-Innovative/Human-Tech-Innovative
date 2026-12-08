@@ -251,12 +251,12 @@ const ENT={
   {k:'no',l:'PR Number',t:'ro'},{k:'date',l:'Request Date',t:'date',req:1,def:today},{k:'dept',l:'Department',t:'ref',r:'departments',req:1,flt:x=>x.active!==false},
   {k:'requestedBy',l:'Requested By',t:'ref',r:'employees',flt:x=>x.active!==false,req:1,def:()=>myEmp()},{k:'needBy',l:'Required By',t:'date'},{k:'priority',l:'Priority',t:'sel',o:['Normal','Urgent'],def:'Normal'},
   {k:'mr',l:'From Material Request',t:'ref',r:'mrs',ro:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'purpose',l:'Purpose / Justification',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'qty',l:'Qty',t:'num',req:1},{k:'rate',l:'Estimated Rate (₹)',t:'num'},{k:'supplier',l:'Suggested Supplier',t:'ref',r:'suppliers'},{k:'ordered',l:'Ordered',t:'ro'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'qty',l:'Qty',t:'num',req:1},{k:'rate',l:'Estimated Rate (₹)',t:'num'},{k:'supplier',l:'Suggested Supplier',t:'ref',r:'suppliers'},{k:'ordered',l:'Ordered',t:'ro'}],
   total:1,cols:['no','date','dept','requestedBy','needBy','priority','status','total']},
  pos:{title:'Purchase Orders',one:'Purchase Order',key:'no',pre:'PO',txn:1,imp:1,mod:'purchase',edit:['Draft','Rejected'],fields:[
   {k:'no',l:'PO Number',t:'ro'},{k:'date',l:'Order Date',t:'date',req:1,def:today},{k:'supplier',l:'Supplier',t:'ref',r:'suppliers',req:1,flt:s=>s.active!==false},
   {k:'delivDate',l:'Expected Delivery',t:'date'},{k:'pr',l:'Purchase Requisition',t:'ref',r:'prs',ro:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'qty',l:'Qty',t:'num',req:1},{k:'rate',l:'Rate (₹)',t:'num'},{k:'recv',l:'Received',t:'ro'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'qty',l:'Qty',t:'num',req:1},{k:'rate',l:'Rate (₹)',t:'num'},{k:'recv',l:'Received',t:'ro'}],
   total:1,cols:['no','date','supplier','delivDate','status','total']},
  grns:{title:'Goods Receipt (GRN)',one:'Goods Receipt',key:'no',pre:'GRN',txn:1,mod:'stores',edit:['Draft','Rejected'],gst:1,
   // Against a PO: lines come from the PO's pending qty (remove the ones not received). Direct: pick supplier and add items yourself.
@@ -272,7 +272,7 @@ const ENT={
   {k:'invNo',l:'Document No. (Invoice / Challan)',req:1,editAfter:grnOpen},{k:'invDate',l:'Document Date',t:'date',editAfter:grnOpen},
   {k:'ewb',l:'E-way Bill No.',editAfter:grnOpen},{k:'vehicle',l:'Vehicle No.',editAfter:grnOpen},{k:'gp',l:'Inward Gate Pass No.'},
   {k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2,editAfter:grnOpen}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1,roIf:d=>d.against!=='Direct',flt:i=>i.active!==false},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'hsn',l:'HSN'},{k:'qty',l:'Received Qty',t:'num',req:1},{k:'accepted',l:'Accepted (QC)',t:'num'},{k:'rejected',l:'Rejected (QC)',t:'num'},
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1,roIf:d=>d.against!=='Direct',flt:i=>i.active!==false},{k:'hsn',l:'HSN'},{k:'qty',l:'Received Qty',t:'num',req:1},{k:'accepted',l:'Accepted (QC)',t:'num'},{k:'rejected',l:'Rejected (QC)',t:'num'},
    {k:'rate',l:'Rate (₹)',t:'num',req:1,roIf:d=>d.against!=='Direct'||!!d.boe,editAfter:d=>grnOpen(d)&&!d.boe},{k:'gst',l:'GST %',t:'num'},{k:'batch',l:'Batch / Lot No.'},{k:'exp',l:'Expiry',t:'date'}],
   cols:['no','date','against','po','supplier','invNo','wh','status','billed','gtotal']},
  exbonds:{title:'Ex-Bond Clearance (Duty Payment)',one:'Ex-Bond Clearance',key:'no',pre:'EXB',txn:1,mod:'exim',edit:['Draft'],
@@ -358,7 +358,7 @@ const ENT={
   {k:'mr',l:'Material Request',t:'ref',r:'mrs',req:1,flt:x=>['Approved','Partially Issued'].includes(x.status)},
   {k:'dept',l:'Department',t:'ref',r:'departments',ro:1},{k:'wh',l:'Default Store (optional, each line can differ)',t:'ref',r:'warehouses'},
   {k:'issuedTo',l:'Handed Over To',t:'ref',r:'employees',flt:x=>x.active!==false,req:1},{k:'status',l:'Status',t:'ro',def:'Draft'}],
-  splitLines:1,lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'sup',l:'Supplier (optional)',t:'ref',r:'suppliers',flt:(x,d,l)=>{const w=l?.wh||d.wh||d.fromWh;return !isStocked(l?.item)||!w||batchBal(l.item,w).some(b=>b.qty>1e-9&&(b.sup===x.id||b.sup===x.code))}},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,lineSup(d,l))},{k:'avail',l:'Stock Available (supplier · code)',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.wh)},{k:'qty',l:'Issue Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
+  splitLines:1,lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'sup',l:'Supplier (optional)',t:'ref',r:'suppliers',flt:(x,d,l)=>{const w=l?.wh||d.wh||d.fromWh;return !isStocked(l?.item)||!w||batchBal(l.item,w).some(b=>b.qty>1e-9&&(b.sup===x.id||b.sup===x.code))}},{k:'avail',l:'Stock Available',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.wh)},{k:'qty',l:'Issue Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
   cols:['no','date','mr','dept','wh','issuedTo','status']},
  mrets:{title:'Material Returns',one:'Material Return Note',key:'no',pre:'MRN',txn:1,mod:'stores',edit:['Draft','Rejected'],fields:[
   {k:'no',l:'Return Number',t:'ro'},{k:'date',l:'Return Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},{k:'dept',l:'Returned By Department',t:'ref',r:'departments',req:1},
@@ -383,7 +383,7 @@ const ENT={
   {k:'against',l:'Transfer Against',t:'ro'},{k:'mo',l:'Production Order',t:'ref',r:'prods',ro:1,when:d=>!!d.mo},
   {k:'fromWh',l:'Default From (Store, optional, each line can differ)',t:'ref',r:'warehouses'},{k:'toWh',l:'To (WIP)',t:'ref',r:'warehouses',ro:1},
   {k:'receivedBy',l:'Received By (Production)',t:'ref',r:'employees',flt:x=>x.active!==false,req:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  splitLines:1,lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'sup',l:'Supplier (optional)',t:'ref',r:'suppliers',flt:(x,d,l)=>{const w=l?.wh||d.wh||d.fromWh;return !isStocked(l?.item)||!w||batchBal(l.item,w).some(b=>b.qty>1e-9&&(b.sup===x.id||b.sup===x.code))}},{k:'scode',l:'Supplier Item Code',calc:(d,l)=>scodeFor(l.item,l.sup||'')},{k:'avail',l:'Stock Available (supplier · code)',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.fromWh)},{k:'qty',l:'Transfer Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
+  splitLines:1,lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'sup',l:'Supplier (optional)',t:'ref',r:'suppliers',flt:(x,d,l)=>{const w=l?.wh||d.wh||d.fromWh;return !isStocked(l?.item)||!w||batchBal(l.item,w).some(b=>b.qty>1e-9&&(b.sup===x.id||b.sup===x.code))}},{k:'avail',l:'Stock Available',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh||d.fromWh)},{k:'qty',l:'Transfer Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
   cols:['no','date','mtr','against','mo','fromWh','toWh','receivedBy','status']},
  qcs:{title:'QC Inspections',one:'QC Inspection',key:'no',pre:'QC',txn:1,mod:'quality',edit:['Pending'],noAdd:1,noNew:1,fields:[
   {k:'no',l:'QC Number',t:'ro'},{k:'date',l:'Created On',t:'date',ro:1},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},{k:'source',l:'Source',t:'ro'},{k:'ref',l:'Source Document',t:'ro'},

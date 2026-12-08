@@ -125,8 +125,8 @@ function groupErr(d){if(d.group&&!groupsOf(d.type).includes(d.group))return `Ite
 const reqWh=d=>d.fromWh||d.wh||'';
 // stock of an item in a warehouse, per supplier (with the supplier's item code)
 function stockBySup(item,wh){const m={};if(!item||!wh)return [];for(const b of batchBal(item,wh))if(b.qty>1e-9)m[b.sup]=(m[b.sup]||0)+b.qty;return Object.entries(m).map(([sup,qty])=>({sup,qty}))}
-function stockText(item,wh){if(!item)return '';if(!isStocked(item))return 'Not a stock item';if(!wh)return 'Pick the store first';const r=stockBySup(item,wh);if(!r.length)return 'No stock in '+wh;
- const u=get('items',item)?.uom||'';return r.map(x=>{const c=x.sup?scodeFor(item,x.sup):'';return `${x.sup?(get('suppliers',x.sup)?.name||x.sup):'No supplier'}${c?` (${c})`:''}: ${q3(x.qty)} ${u}`.trim()}).join('; ')+(r.length>1?`; Total: ${q3(r.reduce((t,x)=>t+x.qty,0))} ${u}`:'')}
+function stockText(item,wh){if(!item)return '';if(!isStocked(item))return 'Not a stock item';if(!wh)return stockAllText(item);const r=stockBySup(item,wh);if(!r.length)return 'No stock in '+wh;
+ const u=get('items',item)?.uom||'';return r.map(x=>{return `${x.sup?(get('suppliers',x.sup)?.name||'—'):'No supplier'}: ${q3(x.qty)} ${u}`.trim()}).join('; ')+(r.length>1?`; Total: ${q3(r.reduce((t,x)=>t+x.qty,0))} ${u}`:'')}
 // a request can only be raised for stock that is in the store
 function reqStockErr(v,d){return ''} // requests carry no store; stock is checked per line when issued or transferred
 const whOfType=t=>list('warehouses').find(w=>w.type===t&&w.active!==false)?.code||'';
