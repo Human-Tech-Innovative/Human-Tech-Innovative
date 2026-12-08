@@ -17,7 +17,7 @@
     ['plantdash', 'Home', 'Plant Dashboard', 'v'],
     ['items', 'Masters', 'Items', 'vced'], ['itemtypes', 'Masters', 'Item Types', 'vced'], ['products', 'Masters', 'Product Master', 'v'], ['boms', 'Masters', 'Bill of Materials', 'vced'],
     ['routings', 'Masters', 'Routings', 'vced'], ['suppliers', 'Masters', 'Suppliers', 'vced'], ['supcodes', 'Masters', 'Supplier Item Codes', 'vced'], ['customers', 'Masters', 'Customers', 'vced'],
-    ['departments', 'Masters', 'Departments', 'vced'], ['warehouses', 'Masters', 'Warehouses', 'vced'], ['workcenters', 'Masters', 'Work Centers', 'vced'],
+    ['departments', 'Masters', 'Departments', 'vced'], ['warehouses', 'Masters', 'Warehouses', 'vced'], ['bins', 'Masters', 'Bin Locations', 'vced'], ['pallets', 'Stores', 'LPN Register & Put-away', 'vce'], ['workcenters', 'Masters', 'Work Centers', 'vced'],
     ['uoms', 'Masters', 'Units of Measure', 'vced'],
     ['prs', 'Procurement', 'Purchase Requisitions', 'vceda'], ['pos', 'Procurement', 'Purchase Orders', 'vceda'],
     ['grns', 'Stores', 'Goods Receipt (GRN)', 'vcedp'], ['pinv', 'Procurement', 'Purchase Invoices', 'vceda'],
@@ -141,11 +141,11 @@
   ];
   const WRITE_ACTS = ['c', 'e', 'd', 'a', 'p'];
   // Every data collection the server stores.
-  const COLLECTIONS = Object.fromEntries(['items', 'itemtypes', 'boms', 'routings', 'suppliers', 'supcodes', 'customers', 'departments', 'employees', 'warehouses', 'workcenters', 'uoms',
+  const COLLECTIONS = Object.fromEntries(['items', 'itemtypes', 'boms', 'routings', 'suppliers', 'supcodes', 'customers', 'departments', 'employees', 'warehouses', 'bins', 'pallets', 'workcenters', 'uoms',
     'prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'settings', 'shifts', 'holidays', 'leavetypes', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'grades', 'rosters', 'saltpls', 'notices', 'ctcs', 'payruns', 'appraisals', 'meals', 'canteen', 'insurances', 'claims', 'mprs', 'candidates', 'inductions', 'letters'].map(c => [c, true]));
 
   // Transaction data (cleared by "Reset all transactions"); masters, setup, users and settings are kept.
-  const TXN_COLLECTIONS = ['prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'payruns', 'appraisals', 'canteen', 'claims', 'mprs', 'candidates', 'inductions', 'letters'];
+  const TXN_COLLECTIONS = ['prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'pallets', 'ledger', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'payruns', 'appraisals', 'canteen', 'claims', 'mprs', 'candidates', 'inductions', 'letters'];
 
   function canWrite(userRoles, defs, collection) {
     if (userRoles.includes('Admin')) return true;
