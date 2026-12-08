@@ -76,6 +76,7 @@ async function viewClick(e,t){if(!t){if(st.pop){st.pop=false;render()}return}
   case'mcancel':{const v=st.view,k=st.draft?.[ENT[v].key];st.mEdit=false;st.draft=clone(S[v]?.[sid(k)]||st.draft);st.snap=JSON.stringify(st.draft);render();break}
   case'addline':st.draft.lines.push({});render();break;
   case'delline':st.draft.lines.splice(+t.dataset.i,1);render();break;
+  case'splitline':{const i=+t.dataset.i,src=st.draft.lines[i];st.draft.lines.splice(i+1,0,{item:src.item,wh:'',sup:'',batch:'',qty:''});render();break}
   case'resetask':{if(!R.canDelete(me.roles)){toast('Only the Master role can reset transactions.',1);break}const t=txnCounts();
    modal(`<h2>Reset all transactions?</h2><p>This permanently deletes <b>${t.reduce((a,[,k])=>a+k,0).toLocaleString('en-IN')}</b> transaction records for everyone. Masters and setup are kept. This can’t be undone — download a backup first if you may need this data.</p>
    <div class="tablewrap"><table class="cs"><tbody>${t.map(([c,k])=>`<tr><td>${esc(ENT[c]?.title||'Stock ledger entries')}</td><td class="num">${k}</td></tr>`).join('')}</tbody></table></div>
