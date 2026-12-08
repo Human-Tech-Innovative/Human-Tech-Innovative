@@ -172,7 +172,7 @@ const ACT={
   complete:async d=>{const p=(d.lines||[]).filter(l=>(l.cl||'Pending')==='Pending');if(p.length)fail('Clearance pending: '+p.map(l=>l.area).join(', '));
    const e=get('employees',d.emp);if(e)await put('employees',sid(e.code),{...e,status:'Left',active:false,dol:resLeave(d)});d.status='Exit Completed'}},
  mtrs:{submit:d=>{if(!d.lines?.some(l=>n(l.qty)>0))fail('Add at least one item.');const se=reqStockErr('mtrs',d);if(se)fail(se);d.status='Pending Approval'},
-  approve:d=>{d.status='Approved';d.approvedBy=me.id},reject:d=>{d.status='Rejected'},close:d=>{d.status='Closed'},
+  approve:d=>{d.status='Approved';d.approvedBy=me.id},reject:d=>{d.status='Rejected'},close:d=>{d.lines=(d.lines||[]).map(l=>({...l,closed:Math.max(0,+(n(l.qty)-n(l.moved)).toFixed(3))}));d.status='Closed';d.closedBy=me.id;d.closedAt=Date.now()},
   mkmtn:d=>{openNew('mtns',{mtr:d.no,receivedBy:d.requestedBy||''});return 'nav'}},
  mtns:{post:async d=>{const m=get('mtrs',d.mtr);if(!m)fail('Transfer request not found.');if(!['Approved','Partially Transferred'].includes(m.status))fail(`${m.no} is ${m.status}.`);
   const FW=l=>l.wh||d.fromWh;if(!d.toWh)fail('The request has no WIP warehouse.');if(d.lines.some(l=>n(l.qty)>0&&!FW(l)))fail('Select the From (Store) on every transfer line.');if(d.lines.some(l=>n(l.qty)>0&&FW(l)===d.toWh))fail('From and To warehouse are the same.');

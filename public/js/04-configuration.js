@@ -375,7 +375,7 @@ const ENT={
   {k:'toWh',l:'Transfer To (WIP)',t:'ref',r:'warehouses',req:1,def:()=>wipWh()},
   {k:'requestedBy',l:'Requested By',t:'ref',r:'employees',flt:x=>x.active!==false,req:1,def:()=>myEmp()},{k:'needBy',l:'Required By',t:'date'},
   {k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
-  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'avail',l:'Stock Available (all stores, excl. WIP)',calc:(d,l)=>stockAllText(l.item)},{k:'qty',l:'Requested Qty',t:'num',req:1},{k:'moved',l:'Transferred',t:'ro'}],
+  lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'avail',l:'Stock Available (all stores, excl. WIP)',calc:(d,l)=>stockAllText(l.item)},{k:'qty',l:'Requested Qty',t:'num',req:1},{k:'moved',l:'Transferred',t:'ro'},{k:'closed',l:'Closed (not transferred)',t:'ro'},{k:'open',l:'Open',calc:(d,l)=>d.status==='Closed'?0:Math.max(0,+(n(l.qty)-n(l.moved)).toFixed(3))}],
   cols:['no','date','against','mo','item','toWh','requestedBy','status']},
  mtns:{title:'Material Transfers (Store → WIP)',one:'Material Transfer Note',key:'no',pre:'MTN',txn:1,mod:'stores',edit:['Draft','Rejected'],noAdd:1,delLine:1,fields:[
   {k:'no',l:'Transfer Number',t:'ro'},{k:'date',l:'Transfer Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},

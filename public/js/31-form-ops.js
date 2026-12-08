@@ -103,7 +103,7 @@ async function unpostCounters(v,old,x){
   return}
  if(v==='mtns'){const m=get('mtrs',old.mtr);if(!m)return;const y=clone(m);
   for(const l of old.lines||[])unallocFrom(y.lines,l.item,n(l.qty),'moved');
-  y.status=y.lines.some(z=>n(z.moved)>0)?'Partially Transferred':'Approved';await put('mtrs',sid(y.no),y)}
+  if(y.status==='Closed'){for(const z of y.lines)z.closed=Math.max(0,+(n(z.qty)-n(z.moved)).toFixed(3))}else y.status=y.lines.some(z=>n(z.moved)>0)?'Partially Transferred':'Approved';await put('mtrs',sid(y.no),y)}
  if(v==='mins'){const mr=get('mrs',old.mr);if(!mr)return;const m=clone(mr);
   for(const l of old.lines||[])unallocFrom(m.lines,l.item,n(l.qty),'issued');
   m.status=m.lines.every(z=>n(z.issued)>=n(z.qty)-1e-6)?'Issued':m.lines.some(z=>n(z.issued)>0)?'Partially Issued':'Approved';
