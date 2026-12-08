@@ -118,6 +118,15 @@ const ACT={
    if(left>1e-6)fail(`${l.item}: receiving more than pending on ${po.no}.`)}}
   if(!d.lines.some(l=>n(l.qty)>0))fail('Enter a received quantity on at least one line.');
   d.lines.forEach((l,i)=>{if(isTracked(l.item)&&!String(l.batch||'').trim())l.batch=`${d.no}-${i+1}`;if(!l.exp&&l.batch)l.exp=expFor(l.item,d.date)});
+  // LPN plan: each line's LPN quantities must add up exactly to its received qty; LPN numbers must be unique
+  d.lpns=(d.lpns||[]).filter(x=>n(d.lines[x.line]?.qty)>0);
+  for(const [i,l] of d.lines.entries()){const q=n(l.qty);if(q<=0)continue;const mine=d.lpns.filter(x=>x.line===i),tot=mine.reduce((s,x)=>s+n(x.qty),0);
+   if(!mine.length)fail(`${l.item}: plan the LPNs (pallets) for this line first.`);
+   if(mine.some(x=>!String(x.lpn||'').trim()||!(n(x.qty)>0)))fail(`${l.item}: every LPN needs a number and a quantity above zero.`);
+   if(Math.abs(tot-q)>1e-6)fail(`${l.item}: LPNs add up to ${q3(tot)} but the received qty is ${q3(q)}.`)}
+  d.lpns.forEach(x=>x.lpn=String(x.lpn).trim());
+  if(new Set(d.lpns.map(x=>x.lpn)).size!==d.lpns.length)fail('Two LPNs have the same number.');
+  for(const x of d.lpns){const p=get('pallets',x.lpn);if(p&&p.grn!==d.no)fail(`LPN ${x.lpn} is already used on ${p.grn}.`)}
   const rejWh=list('warehouses').find(w=>w.type==='Rejected / Scrap')?.code;
   await addLedger(d.lines.filter(l=>n(l.accepted)>0).map((l,i)=>({id:'GRN-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN',ref:d.no,item:l.item,wh:d.wh,qty:n(l.accepted),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||'',exp:l.exp||''})));
   if(rejWh)await addLedger(d.lines.filter(l=>n(l.rejected)>0).map((l,i)=>({id:'GRNR-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN Rejected',ref:d.no,item:l.item,wh:rejWh,qty:n(l.rejected),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||''})));
@@ -127,7 +136,8 @@ const ACT={
    const doneQ=new Set(list('qcs').filter(q=>q.ref===d.no&&q.source==='GRN'&&q.status==='Completed').flatMap(q=>(q.lines||[]).map(x=>x.item)));
    const pendL=qcl.filter(l=>!doneQ.has(l.item));
    if(pendL.length){await createQC({source:'GRN',ref:d.no,party:d.supplier,wh:d.wh,holdWh:hold,lines:pendL.map(l=>({item:l.item,batch:l.batch||'',exp:l.exp||'',sup:d.supplier,qty:n(l.qty),rate:n(l.rate),accepted:'',rejected:'',remarks:''}))});d.qcPending=true}else d.qcPending=false}
-  if(p){p.status=p.lines.every(x=>n(x.recv)>=n(x.qty)-1e-6)?'Received':'Partially Received';await put('pos',sid(p.no),p)}d.grand=gstCalc(d).total;d.status='Posted';
+  if(p){p.status=p.lines.every(x=>n(x.recv)>=n(x.qty)-1e-6)?'Received':'Partially Received';await put('pos',sid(p.no),p)}for(const x of d.lpns){const l=d.lines[x.line];await put('pallets',sid(x.lpn),{lpn:x.lpn,grn:d.no,line:x.line,item:l.item,batch:l.batch||'',exp:l.exp||'',qty:n(x.qty),wh:d.wh,supplier:d.supplier||'',bin:x.bin||'',status:x.bin?'Put away':'Pending put-away',rcvd:d.postDate||d.date})}
+  d.grand=gstCalc(d).total;d.status='Posted';
   if(d.pos===IMPORT_ST&&!d.boe)setTimeout(()=>toast('Import GRN posted without a Bill of Entry — link the BOE on this GRN before booking its invoice, so stock gets the landed cost.'),600)},
   mkpinv:d=>{if(d.pos===IMPORT_ST&&!d.boe)fail('Link the Bill of Entry on this import GRN first — its landed cost becomes the stock value.');openNew('pinv',{grn:d.no});return 'nav'}},
  payruns:{process:d=>{if(!(d.lines||[]).length)fail('Fetch employees first.');const dup=list('payruns').find(x=>x.no!==d.no&&x.month===d.month&&x.status!=='Cancelled');if(dup)fail(`${dup.no} already exists for ${monthName(d.month)}.`);
@@ -306,7 +316,7 @@ function onField0(v,k,d){
  if(v==='mtrs'&&k==='against'){if(d.against!=='Production'){d.mo='';d.item=''}if(!(d.lines||[]).length)d.lines=[{}];return 1}
  if(v==='mtns'&&k==='mtr'){const m=get('mtrs',d.mtr);d.mo=m?.mo||'';d.against=m?.against||'Production';d.toWh=m?.toWh||'';d.receivedBy=d.receivedBy||m?.requestedBy||'';
   d.lines=(m?.lines||[]).filter(l=>n(l.qty)-n(l.moved)>0).map(l=>({item:l.item,qty:+(n(l.qty)-n(l.moved)).toFixed(3),batch:'',wh:''}));return 1}
- if(v==='grns'&&k==='against'){if(d.against==='Direct'){if(d.po){d.po='';d.supplier='';d.pos='';d.lines=[]}if(!(d.lines||[]).length)d.lines=[{}]}
+ if(v==='grns'&&k==='against'){if(d.against==='Direct'){d.lpns=[];if(d.po){d.po='';d.supplier='';d.pos='';d.lines=[]}if(!(d.lines||[]).length)d.lines=[{}]}
   else if(!d.po){d.supplier='';d.pos='';d.lines=[]}return 1}
  if(v==='gatepasses'&&k==='vendor'){const x=get('suppliers',d.vendor);if(x){d.party=x.name;d.partyAddr=x.address||d.partyAddr||'';d.partyGstin=x.gstin||'';d.contact=d.contact||[x.contact,x.phone].filter(Boolean).join(' · ')}return 1}
  if(v==='gatepasses'&&k==='partyType'){if(d.partyType!=='Vendor'){d.vendor=''}else{d.party='';d.partyAddr='';d.partyGstin=''}return 1}
@@ -321,7 +331,7 @@ function onField0(v,k,d){
   if(d.against==='Direct')d.lines=Object.values(its).map(x=>{const q=+Math.max(0,x.qty-n(recv[x.item])).toFixed(3),it=get('items',x.item)||{};return {item:x.item,hsn:x.hsn||it.hsn||'',qty:q,accepted:q,rejected:0,rate:+x.rate.toFixed(6),gst:0,batch:'',exp:''}}).filter(l=>l.qty>0);
   else for(const l of d.lines||[])if(its[l.item]){l.rate=+its[l.item].rate.toFixed(6);l.gst=0}
   if(!d.wh)d.wh=wh('Raw Material')||'';return 1}
- if(v==='grns'&&k==='po'){const p=get('pos',d.po);d.supplier=p?.supplier||'';if(d.boe&&get('boes',d.boe)?.supplier!==d.supplier)d.boe='';d.pos=get('suppliers',d.supplier)?.state||'';d.lines=(p?.lines||[]).filter(l=>n(l.qty)-n(l.recv)>0).map(l=>{const q=+(n(l.qty)-n(l.recv)).toFixed(3),it=get('items',l.item)||{};return {item:l.item,hsn:it.hsn||'',qty:q,accepted:q,rejected:0,rate:l.rate,gst:it.gst??'',batch:'',exp:''}});if(!d.wh)d.wh=wh('Raw Material')||'';return 1}
+ if(v==='grns'&&k==='po'){const p=get('pos',d.po);d.supplier=p?.supplier||'';if(d.boe&&get('boes',d.boe)?.supplier!==d.supplier)d.boe='';d.pos=get('suppliers',d.supplier)?.state||'';d.lpns=[];d.lines=(p?.lines||[]).filter(l=>n(l.qty)-n(l.recv)>0).map(l=>{const q=+(n(l.qty)-n(l.recv)).toFixed(3),it=get('items',l.item)||{};return {item:l.item,hsn:it.hsn||'',qty:q,accepted:q,rejected:0,rate:l.rate,gst:it.gst??'',batch:'',exp:''}});if(!d.wh)d.wh=wh('Raw Material')||'';return 1}
  if(v==='dispatches'&&k==='so'){const s=get('sos',d.so);d.customer=s?.customer||'';d.lines=(s?.lines||[]).filter(l=>n(l.qty)-n(l.disp)>0).map(l=>({item:l.item,qty:+(n(l.qty)-n(l.disp)).toFixed(3),rate:l.rate,batch:''}));if(!d.wh)d.wh=wh('Finished Goods')||'';return 1}
  if(v==='prods'&&k==='item'){const it=get('items',d.item);d.bom=list('boms').find(b=>b.item===d.item&&b.active!==false)?.code||'';d.routing=list('routings').find(b=>b.item===d.item&&b.active!==false)?.code||'';
   if(it?.defWh)d.fgWh=it.defWh;if(!d.rmWh)d.rmWh=wh('Raw Material')||'';if(!d.fgWh)d.fgWh=wh('Finished Goods')||'';return 1}

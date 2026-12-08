@@ -2,7 +2,7 @@
 let ssOpen=null;
 function enhanceSelects(root){root.querySelectorAll('select:not([data-ss])').forEach(sel=>{sel.dataset.ss='1';
  const b=document.createElement('button');b.type='button';b.className='ss'+(sel.classList.contains('search')?' search':'');b.style.cssText=sel.style.cssText;
- b.setAttribute('aria-haspopup','listbox');const lab=sel.id&&root.querySelector(`label[for="${CSS.escape(sel.id)}"]`);b.setAttribute('aria-label',sel.getAttribute('aria-label')||lab?.textContent.trim()||'Choose');
+ b.setAttribute('aria-haspopup','listbox');const lab=sel.id&&root.querySelector(`label[for="${CSS.escape(sel.id)}"]`);b.setAttribute('aria-label',sel.getAttribute('aria-label')||lab?.textContent?.trim()||'Choose');
  b.disabled=sel.disabled;sel.after(b);sel.classList.add('ss-native');sel.tabIndex=-1;ssLabel(sel,b);
  b.addEventListener('click',()=>{if(ssOpen&&ssOpen.b===b){ssClose();return}ssShow(sel,b,'')});
  b.addEventListener('keydown',e=>{if(['ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();ssShow(sel,b,'')}else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();ssShow(sel,b,e.key)}});

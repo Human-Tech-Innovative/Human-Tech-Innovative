@@ -53,6 +53,7 @@ function formHTML(v){const c=ENT[v],d=st.draft,ed=editable(c,v,d),title=st.isNew
   ${(d.lines||[]).map((l,i)=>`<tr><td class="muted">${i+1}</td>${(LINE_CTX=l,'')}${c.lines.map(f=>{const uom=uomCol(c)&&f.k==='item'?`<td>${esc(get('items',l.item)?.uom||l.uom||'')}</td>`:'';const fro=canEA(v,f,d)?false:f.stage?!(can(v,'p')&&stageOk(f,d)):(lro||f.ro||(!mRelax(v,f)&&!!f.roIf?.(d,l)));return (f.calc?`<td class="scode">${esc(f.calc(d,l)||'—').split('; ').join('<br>')}</td>`:`<td class="${f.t==='num'?'n':''}">${f.t==='ro'?`<span class="num" style="display:block">${q3(l[f.k]||0)}</span>`:(f.k==='batch'&&!(st.mEdit&&!st.isNew&&MEDIT_STOCK.includes(v))&&(lro||d.status==='Posted')?lineBatchText(d,l,v):f.k==='batch'&&v==='mtns'?batchSel(d,l,i,fro):inputHTML(f,l[f.k]??'',fro,`data-li="${i}" data-lk="${f.k}" aria-label="${esc(f.l)} line ${i+1}"`))}${f.k==='item'&&l.item?`<div class="wrapnote">${esc(refText('items',get('items',l.item))||'')}</div>`:''}</td>`)+uom}).join('')}
    ${showAmt(c)?`<td class="num" data-amt="${i}">${fmt(n(l.qty)*n(l.rate))}</td>`:''}<td class="x">${!lro&&c.splitLines&&l.item?`<button class="btn" data-act="splitline" data-i="${i}" title="Split this item across another store, supplier or batch">Split</button>`:''}${!lro&&(!noAddL(c,d)||c.delLine)?`<button class="xbtn" data-act="delline" data-i="${i}" aria-label="Remove line">✕</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${c.lines.length+3}" class="empty">${{grns:d.against==='Direct'?'Click “+ Add line” to add the items received.':'Select a purchase order to load its pending lines.',dispatches:'Select a sales order to load its pending lines.',sinv:'Select a posted dispatch note to load its lines.',pinv:'Select a posted GRN to load its accepted lines.'}[v]||'No lines yet.'}</td></tr>`}${(LINE_CTX=null,'')}
   </tbody>${showAmt(c)&&!(c.total||c.gst)?`<tfoot><tr><td colspan="${1+c.lines.length+(uomCol(c)?1:0)}" class="num"><b>Total</b></td><td class="num"><b>${fmt((d.lines||[]).reduce((t,l)=>t+n(l.qty)*n(l.rate),0))}</b></td><td></td></tr></tfoot>`:''}</table></div><div id="totals">${totalsHTML(c,d)}</div>${c.linesHint?`<p class="hint" style="margin:10px 14px">${esc(c.linesHint)}</p>`:''}</section>`}
+ if(v==='grns')h+=lpnHTML(d,ed);
  if(c.summary)h+=`<section class="tab"><h2>${esc(c.summaryTitle||'Summary')}</h2><div class="body" id="csum">${c.summary(d)}</div></section>`;
  if(v==='prods')h+=prodExtra(d);
  if(v==='grns'||v==='prods')h+=qcLinks(v,d);
@@ -218,3 +219,25 @@ function prodExtra(d){let h='';const req=d.issued||bomReq(d);
  </tbody></table></div>`:`<div class="body muted">${d.routing?'Routing has no operations.':'No routing selected. Add a routing to schedule this order on your machines.'}</div>`}</section>`;
  return h}
 
+
+// LPN / pallet plan on GRN: each inward line's LPN quantities must add up to its received qty
+function lpnHTML(d,ed){
+ const L=d.lpns||[],lines=(d.lines||[]).map((l,i)=>({l,i})).filter(x=>x.l.item&&n(x.l.qty)>0);
+ if(!lines.length)return '';
+ const bins=list('bins').filter(b=>b.status!=='Blocked'&&(!d.wh||b.warehouse===d.wh));
+ return `<section class="tab"><h2>LPN / pallet plan</h2><div class="body">
+ <p class="hint">Split each inward line into LPNs (pallets). Any quantity per pallet is fine, but the LPN quantities of a line must add up exactly to its received qty. The bin can be left blank and set at put-away.</p>
+ ${lines.map(({l,i})=>{const mine=L.map((x,j)=>({x,j})).filter(y=>y.x.line===i),tot=mine.reduce((s,y)=>s+n(y.x.qty),0),diff=+(n(l.qty)-tot).toFixed(3),ok=Math.abs(diff)<1e-6;
+  return `<div class="lpnblk"><div class="lpnhd"><b>${esc(itemNm(l.item)||l.item)}</b> · Line qty <b>${q3(l.qty)}</b> · LPNs <b>${mine.length}</b> · Planned <b data-lpntot="${i}">${q3(tot)}</b> <span class="pill ${ok?'p-good':'p-bad'}" data-lpnst="${i}">${ok?'Matched':diff>0?q3(diff)+' not planned':q3(-diff)+' over-planned'}</span></div>
+  <div class="tablewrap"><table><thead><tr><th>LPN No.</th><th class="num">Qty</th><th>Bin</th><th></th></tr></thead><tbody>
+  ${mine.map(({x,j})=>`<tr><td>${ed?`<input class="search" data-pl="${j}" data-pk="lpn" value="${esc(x.lpn||'')}">`:`<span class="code">${esc(x.lpn||'')}</span>`}</td>
+   <td class="num">${ed?`<input class="search" type="number" step="any" min="0" data-pl="${j}" data-pk="qty" value="${esc(x.qty)}" style="width:110px;text-align:right">`:q3(x.qty)}</td>
+   <td>${ed?`<select class="search" aria-label="Bin" data-pl="${j}" data-pk="bin"><option value="">— at put-away —</option>${bins.map(b=>`<option value="${esc(b.code)}" ${x.bin===b.code?'selected':''}>${esc(b.code)}</option>`).join('')}</select>`:`<span class="code">${esc(x.bin||'—')}</span>`}</td>
+   <td class="x">${ed?`<button class="xbtn" data-act="dellpn" data-j="${j}" aria-label="Remove LPN">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No LPN yet.</td></tr>'}
+  </tbody></table></div>${ed?`<button class="btn" data-act="addlpn" data-i="${i}">+ Add LPN</button>`:''}</div>`}).join('')}
+ </div></section>`;
+}
+function lpnRefresh(d){(d.lines||[]).forEach((l,i)=>{const el=document.querySelector(`[data-lpnst="${i}"]`);if(!el||!l.item)return;
+ const tot=(d.lpns||[]).filter(x=>x.line===i).reduce((s,x)=>s+n(x.qty),0),diff=+(n(l.qty)-tot).toFixed(3),ok=Math.abs(diff)<1e-6;
+ el.className='pill '+(ok?'p-good':'p-bad');el.textContent=ok?'Matched':diff>0?q3(diff)+' not planned':q3(-diff)+' over-planned';
+ const t=document.querySelector(`[data-lpntot="${i}"]`);if(t)t.textContent=q3(tot)})}

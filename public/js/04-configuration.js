@@ -24,6 +24,20 @@ const ENT={
   {k:'gstin',l:'GSTIN'},{k:'address',l:'Billing Address',t:'area',w:2},{k:'shipAddress',l:'Shipping Address',t:'area',w:2},{k:'city',l:'City'},{k:'state',l:'State',t:'sel',o:[...STATE_N,EXPORT_ST],req:1},{k:'country',l:'Country',req:1,def:'India'},
   {k:'creditLimit',l:'Credit Limit (₹)',t:'num'},{k:'payDays',l:'Payment Terms (days)',t:'num'},{k:'active',l:'Active',t:'bool',def:true}],
   cols:['code','name','city','state','country','phone','gstin','creditLimit','active']},
+ bins:{title:'Bin Locations',one:'Bin',key:'code',mod:'stores',fields:[
+  {k:'code',l:'Bin Code (e.g. RM-S1-A03-L02-D01)',req:1},{k:'warehouse',l:'Warehouse',t:'ref',r:'warehouses',req:1},
+  {k:'zone',l:'Zone',t:'sel',o:['Shuttle Racking','Floor / Pallet','QC Hold','WIP Line-side','Staging'],req:1},
+  {k:'aisle',l:'Aisle'},{k:'level',l:'Level'},{k:'depth',l:'Depth (1 = front of lane)',t:'num'},
+  {k:'capPallets',l:'Capacity (pallets)',t:'num'},{k:'maxKg',l:'Max weight (kg)',t:'num'},
+  {k:'status',l:'Status',t:'sel',o:['Active','Blocked','Faulty'],def:'Active'},{k:'remarks',l:'Remarks',w:2}],
+  cols:['code','warehouse','zone','aisle','level','depth','capPallets','status']},
+ pallets:{title:'LPN Register (Pallets)',one:'LPN',key:'lpn',mod:'stores',noAdd:1,beforeSave:d=>{d.status=d.bin?'Put away':'Pending put-away'},fields:[
+  {k:'lpn',l:'LPN No.',t:'ro'},{k:'grn',l:'GRN',t:'ro'},{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'batch',l:'Batch / Lot No.',t:'ro'},
+  {k:'exp',l:'Expiry',t:'ro'},{k:'qty',l:'Qty',t:'num',ro:1},{k:'wh',l:'Warehouse',t:'ref',r:'warehouses',ro:1},
+  {k:'supplier',l:'Supplier',t:'ref',r:'suppliers',ro:1},
+  {k:'bin',l:'Bin (put-away location)',t:'ref',r:'bins',flt:(b,d)=>b.warehouse===d.wh&&b.status!=='Blocked'},
+  {k:'status',l:'Status',t:'ro'}],
+  cols:['lpn','grn','item','batch','qty','wh','bin','status']},
  warehouses:{title:'Warehouses',one:'Warehouse',key:'code',imp:1,mod:'stores',auto:'WH',fields:[
   {k:'code',l:'Warehouse Code',req:1},{k:'name',l:'Warehouse Name',req:1,w:2},
   {k:'type',l:'Warehouse Type',t:'sel',o:['Raw Material','Work in Progress','Finished Goods','Quality Hold','Rejected / Scrap','General'],req:1},{k:'location',l:'Location'}],
@@ -429,9 +443,9 @@ const XCOL={total:'Total (₹)',gtotal:'Invoice Total (₹)',nlines:'Lines',onha
 const NAV=[
  ['Home',[['dash','Home','Home'],['plantdash','Plant Dashboard','Dashboards']]],
  ['Masters',[['items','Items','Items & Engineering'],['itemtypes','Item Types','Items & Engineering'],['products','Product Master','Items & Engineering'],['boms','Bill of Materials','Items & Engineering'],['routings','Routings','Items & Engineering'],['workcenters','Work Centers','Items & Engineering'],
-   ['suppliers','Suppliers','Parties'],['supcodes','Supplier Item Codes','Parties'],['customers','Customers','Parties'],['departments','Departments','General'],['warehouses','Warehouses','General'],['uoms','Units of Measure','General']]],
+   ['suppliers','Suppliers','Parties'],['supcodes','Supplier Item Codes','Parties'],['customers','Customers','Parties'],['departments','Departments','General'],['warehouses','Warehouses','General'],['bins','Bin Locations','General'],['uoms','Units of Measure','General']]],
  ['Procurement',[['prs','Purchase Requisitions','Purchase'],['pos','Purchase Orders','Purchase'],['pinv','Purchase Invoices','Purchase']]],
- ['Stores',[['grns','Goods Receipt (GRN)','Inward'],['mtns','Material Transfers (Store → WIP)','Issue & Transfer'],['mrs','Direct Material Requests','Issue & Transfer'],['mins','Direct Material Issues','Issue & Transfer'],['mrets','Material Returns','Issue & Transfer'],['gatepasses','Material Gate Pass (RGP / NRGP)','Gate Pass'],['rgprets','RGP Return','Gate Pass'],['gpdash','Gate Pass Dashboard','Gate Pass']]],
+ ['Stores',[['grns','Goods Receipt (GRN)','Inward'],['pallets','LPN Register & Put-away','Inward'],['mtns','Material Transfers (Store → WIP)','Issue & Transfer'],['mrs','Direct Material Requests','Issue & Transfer'],['mins','Direct Material Issues','Issue & Transfer'],['mrets','Material Returns','Issue & Transfer'],['gatepasses','Material Gate Pass (RGP / NRGP)','Gate Pass'],['rgprets','RGP Return','Gate Pass'],['gpdash','Gate Pass Dashboard','Gate Pass']]],
  ['EXIM',[['boes','Bill of Entry (Import)','Import'],['exbonds','Ex-Bond Clearance','Import'],['boereg','Import Stock Register (BOE)','Reports'],['exbondreg','Ex-Bond Register (BOE tracking)','Reports']]],
  ['Quality',[['qcs','QC Inspections','Inspection']]],
  ['Production',[['prods','Production Orders','Orders'],['mtrs','Material Transfer Requests','Orders'],['sched','Machine Schedule','Planning'],['plan','Material Planning','Planning']]],

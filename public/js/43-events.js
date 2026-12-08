@@ -75,7 +75,9 @@ async function viewClick(e,t){if(!t){if(st.pop){st.pop=false;render()}return}
   case'medit':st.mEdit=true;render();break;
   case'mcancel':{const v=st.view,k=st.draft?.[ENT[v].key];st.mEdit=false;st.draft=clone(S[v]?.[sid(k)]||st.draft);st.snap=JSON.stringify(st.draft);render();break}
   case'addline':st.draft.lines.push({});render();break;
-  case'delline':st.draft.lines.splice(+t.dataset.i,1);render();break;
+  case'delline':{const di=+t.dataset.i;st.draft.lines.splice(di,1);if(st.view==='grns'&&st.draft.lpns)st.draft.lpns=st.draft.lpns.filter(x=>x.line!==di).map(x=>x.line>di?{...x,line:x.line-1}:x);render();break}
+  case'addlpn':{const i=+t.dataset.i,L=st.draft.lpns||(st.draft.lpns=[]),l=st.draft.lines[i],mine=L.filter(x=>x.line===i);const left=+Math.max(0,n(l.qty)-mine.reduce((s,x)=>s+n(x.qty),0)).toFixed(3);L.push({line:i,lpn:`${st.draft.no||'GRN'}-L${i+1}-${mine.length+1}`,qty:left,bin:''});render();break}
+  case'dellpn':{st.draft.lpns.splice(+t.dataset.j,1);render();break}
   case'splitline':{const i=+t.dataset.i,src=st.draft.lines[i];st.draft.lines.splice(i+1,0,{item:src.item,wh:'',sup:'',batch:'',qty:''});render();break}
   case'resetask':{if(!R.canDelete(me.roles)){toast('Only the Master role can reset transactions.',1);break}const t=txnCounts();
    modal(`<h2>Reset all transactions?</h2><p>This permanently deletes <b>${t.reduce((a,[,k])=>a+k,0).toLocaleString('en-IN')}</b> transaction records for everyone. Masters and setup are kept. This can’t be undone — download a backup first if you may need this data.</p>
@@ -183,7 +185,8 @@ V.addEventListener('input',async e=>{if(e.target.id==='rq2'){st.q=e.target.value
  if(t.dataset.af&&t.tagName==='INPUT'){afDraft[t.dataset.af].levels[+t.dataset.al][t.dataset.ak]=t.value;afDirty=true;return}
  if(t.dataset.sv&&t.tagName==='INPUT'){const v=t.dataset.sv,i=+t.dataset.si,r=i<0?serDraft[v]:serDraft[v].rules[i];r[t.dataset.sk]=t.value;serDirty=true;return}
  if(t.id==='q'){st.q=t.value;fillRows();return}if(t.id==='pq'){st.q=t.value;render();const p=$('#pq');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}return}if(t.id==='rq'){st.q=t.value;fillReport();return}
- if(t.dataset.ck){coDraft[t.dataset.ck]=t.value;coDirty=true;return}
+ if(t.dataset.pl!=null&&t.tagName!=='SELECT'){const x=(d?.lpns||[])[+t.dataset.pl];if(x){x[t.dataset.pk]=t.dataset.pk==='qty'?n(t.value):t.value;lpnRefresh(d)}return}
+if(t.dataset.ck){coDraft[t.dataset.ck]=t.value;coDirty=true;return}
  if(!d)return;
  if(t.dataset.k&&t.tagName!=='SELECT'&&t.type!=='checkbox'){d[t.dataset.k]=t.value;sumRefresh();if(st.view==='prods'&&['qty','date'].includes(t.dataset.k)){clearTimeout(st.tm);st.tm=setTimeout(()=>{const y=scrollY,k=t.dataset.k;render();scrollTo(0,y);document.getElementById('f_'+k)?.focus()},700)}return}
  if(t.dataset.li!=null&&t.tagName!=='SELECT'){const l=d.lines[+t.dataset.li];l[t.dataset.lk]=t.value;
@@ -215,6 +218,7 @@ V.addEventListener('change',async e=>{const t=e.target,d=st.draft;
  if(t.id==='yf'){st.year=String(t.value||today().slice(0,4));render();return}
   if(t.dataset.urole){const id=t.dataset.urole;try{await API.j('PATCH','/api/users/'+enc(id),{role:t.value});toast('Role updated')}catch(x){toast(x.message,1);render()}return}
  if(t.dataset.ck){coDraft[t.dataset.ck]=t.value;coDirty=true;if(t.dataset.ck==='uiFont'||t.dataset.ck==='uiSize'){applyLook(coDraft);render()}return}if(!d)return;
+ if(t.dataset.pl!=null){const x=(d.lpns||[])[+t.dataset.pl];if(x){x[t.dataset.pk]=t.dataset.pk==='qty'?n(t.value):t.value;lpnRefresh(d)}return}
  if(t.dataset.k){d[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.type==='checkbox')sumRefresh();if((t.tagName==='SELECT'||t.type==='date'||(t.type==='checkbox'&&ENT[st.view]?.fields.some(f=>f.when))||LIVE_K[st.view]?.includes(t.dataset.k))&&(onField(st.view,t.dataset.k,d)|(t.type==='checkbox')|(['supplier','wh','fromWh'].includes(t.dataset.k)&&(ENT[st.view].lines||[]).some(f=>f.calc)))){const y=scrollY,fk=(Date.now()-(window._pdAt||0)<800&&window._pdId!==t.id&&window._pdId)||(document.activeElement!==t&&document.activeElement?.id);render();scrollTo(0,y);if(fk){const el=document.getElementById(fk);if(el&&el!==document.activeElement)el.focus({preventScroll:true})}else if(Date.now()-(window._tabAt||0)<500&&t.id){const all=[...V.querySelectorAll('input:not([readonly]):not([disabled]),select:not([disabled]),textarea')],i=all.findIndex(x=>x.id===t.id),nx=all[i+(window._tabBack?-1:1)];nx?.focus({preventScroll:true})}}return}   // keep the field the user clicked or tabbed into
  if(t.dataset.li!=null&&t.tagName==='SELECT'){const l=d.lines[+t.dataset.li];l[t.dataset.lk]=t.value;onLine(st.view,t.dataset.lk,l);const y=scrollY;render();scrollTo(0,y)}});
 
