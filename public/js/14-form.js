@@ -12,7 +12,7 @@ function refOpts(f,cur,d){const rc=ENT[f.r];let rs=list(f.r);if(f.flt)rs=rs.filt
 function supLabel(x){const dup=list('suppliers').filter(s=>s.name===x.name).length>1;return (x.name||x.code)+(dup?' ('+x.code+')':'')}
 // items are shown by name only; the code is added only when two items have the same name
 function itemLabel(x){const dup=list('items').filter(i=>i.name===x.name).length>1;return (x.name||x.code)+(dup?' ('+x.code+')':'')}
-function refText(r,x){if(!x)return'';if(r==='suppliers')return supLabel(x);if(r==='items')return itemLabel(x);if(r==='boes')return `${x.boeNo||x.no} · ${fmtD(x.boeDate)} · ${get('suppliers',x.supplier)?.name||x.supplier||''}`;const k=ENT[r].key;const nm=(r==='employees'?empFull(x):'')||x.name||(x.supplier?get('suppliers',x.supplier)?.name:x.customer?get('customers',x.customer)?.name:x.item?get('items',x.item)?.name:'');return x[k]+(nm?' · '+nm:'')}
+function refText(r,x){if(!x)return'';if(r==='pallets')return `${x.lpn} · ${itemNm(x.item)||x.item} · ${q3(x.qty)}`;if(r==='suppliers')return supLabel(x);if(r==='items')return itemLabel(x);if(r==='boes')return `${x.boeNo||x.no} · ${fmtD(x.boeDate)} · ${get('suppliers',x.supplier)?.name||x.supplier||''}`;const k=ENT[r].key;const nm=(r==='employees'?empFull(x):'')||x.name||(x.supplier?get('suppliers',x.supplier)?.name:x.customer?get('customers',x.customer)?.name:x.item?get('items',x.item)?.name:'');return x[k]+(nm?' · '+nm:'')}
 function inputHTML(f,v,ro,attr){
  if(f.t==='dyn'){const d=st.draft||{},o=[...f.opts(d)],pl=f.needs&&(ENT[st.view]?.fields.find(x=>x.k===f.needs)?.l||f.needs);
   if(f.needs&&!d[f.needs])return `<select ${attr} disabled><option value="">— Select ${esc(pl)} first —</option></select>`;
@@ -225,19 +225,22 @@ function lpnHTML(d,ed){
  const L=d.lpns||[],lines=(d.lines||[]).map((l,i)=>({l,i})).filter(x=>x.l.item&&n(x.l.qty)>0);
  if(!lines.length)return '';
  const bins=list('bins').filter(b=>b.status!=='Blocked'&&(!d.wh||b.warehouse===d.wh));
- return `<section class="tab"><h2>LPN / pallet plan</h2><div class="body">
+ return `<section class="tab"><h2>LPN / pallet plan<span class="sp"></span>${!ed&&L.length?'<button class="btn" data-act="lpnlabels">Print all labels (100 × 120 mm)</button>':''}</h2><div class="body">
  <p class="hint">Split each inward line into LPNs (pallets). Any quantity per pallet is fine, but the LPN quantities of a line must add up exactly to its received qty. The bin can be left blank and set at put-away.</p>
  ${lines.map(({l,i})=>{const mine=L.map((x,j)=>({x,j})).filter(y=>y.x.line===i),tot=mine.reduce((s,y)=>s+n(y.x.qty),0),diff=+(n(l.qty)-tot).toFixed(3),ok=Math.abs(diff)<1e-6;
-  return `<div class="lpnblk"><div class="lpnhd"><b>${esc(itemNm(l.item)||l.item)}</b> · Line qty <b>${q3(l.qty)}</b> · LPNs <b>${mine.length}</b> · Planned <b data-lpntot="${i}">${q3(tot)}</b> <span class="pill ${ok?'p-good':'p-bad'}" data-lpnst="${i}">${ok?'Matched':diff>0?q3(diff)+' not planned':q3(-diff)+' over-planned'}</span></div>
+  return `<div class="lpnblk"><div class="lpnhd"><b>${esc(itemNm(l.item)||l.item)}</b> · Line qty <b>${q3(l.qty)}</b> · LPNs <b>${mine.length}</b> · Planned <b data-lpntot="${i}">${q3(tot)}</b> <span class="pill ${!mine.length?'':ok?'p-good':'p-bad'}" data-lpnst="${i}">${!mine.length?'No LPN planned (optional)':ok?'Matched':diff>0?q3(diff)+' not planned':q3(-diff)+' over-planned'}</span></div>
   <div class="tablewrap"><table><thead><tr><th>LPN No.</th><th class="num">Qty</th><th>Bin</th><th></th></tr></thead><tbody>
   ${mine.map(({x,j})=>`<tr><td>${ed?`<input class="search" data-pl="${j}" data-pk="lpn" value="${esc(x.lpn||'')}">`:`<span class="code">${esc(x.lpn||'')}</span>`}</td>
    <td class="num">${ed?`<input class="search" type="number" step="any" min="0" data-pl="${j}" data-pk="qty" value="${esc(x.qty)}" style="width:110px;text-align:right">`:q3(x.qty)}</td>
    <td>${ed?`<select class="search" aria-label="Bin" data-pl="${j}" data-pk="bin"><option value="">— at put-away —</option>${bins.map(b=>`<option value="${esc(b.code)}" ${x.bin===b.code?'selected':''}>${esc(b.code)}</option>`).join('')}</select>`:`<span class="code">${esc(x.bin||'—')}</span>`}</td>
-   <td class="x">${ed?`<button class="xbtn" data-act="dellpn" data-j="${j}" aria-label="Remove LPN">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No LPN yet.</td></tr>'}
-  </tbody></table></div>${ed?`<button class="btn" data-act="addlpn" data-i="${i}">+ Add LPN</button>`:''}</div>`}).join('')}
+   <td class="x">${ed?`<button class="xbtn" data-act="dellpn" data-j="${j}" aria-label="Remove LPN">✕</button>`:`<button class="btn" data-act="lpnlabel" data-lpn="${esc(x.lpn||'')}">Label</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No LPN yet.</td></tr>'}
+  </tbody></table></div>${ed?`<div class="lpngen"><span class="muted">Generate LPNs:</span><label>No. of pallets <input class="search" type="number" min="1" step="1" data-gcount="${i}" style="width:100px"></label><label>Qty per pallet <input class="search" type="number" min="0" step="any" data-gqty="${i}" style="width:120px"></label><button class="btn pri" data-act="genlpn" data-i="${i}">+ Generate LPNs</button><button class="btn" data-act="addlpn" data-i="${i}">+ Add one LPN</button></div>`:''}</div>`}).join('')}
  </div></section>`;
 }
-function lpnRefresh(d){(d.lines||[]).forEach((l,i)=>{const el=document.querySelector(`[data-lpnst="${i}"]`);if(!el||!l.item)return;
+function lpnRefresh(d){(d.lines||[]).forEach((l,i)=>{const el=document.querySelector(`[data-lpnst="${i}"]`);if(!el||!l.item)return;if(!(d.lpns||[]).some(x=>x.line===i)){el.className='pill';el.textContent='No LPN planned (optional)';const t0=document.querySelector(`[data-lpntot="${i}"]`);if(t0)t0.textContent=q3(0);return}
  const tot=(d.lpns||[]).filter(x=>x.line===i).reduce((s,x)=>s+n(x.qty),0),diff=+(n(l.qty)-tot).toFixed(3),ok=Math.abs(diff)<1e-6;
  el.className='pill '+(ok?'p-good':'p-bad');el.textContent=ok?'Matched':diff>0?q3(diff)+' not planned':q3(-diff)+' over-planned';
  const t=document.querySelector(`[data-lpntot="${i}"]`);if(t)t.textContent=q3(tot)})}
+
+// next LPN number for a line: GRN-L<line>-<seq>, seq continues after the highest one already used on that line
+function lpnNo(d,i){const seq=Math.max(0,...(d.lpns||[]).filter(x=>x.line===i).map(x=>parseInt(String(x.lpn).split('-').pop(),10)||0));return `${d.no||'GRN'}-L${i+1}-${seq+1}`}

@@ -76,8 +76,14 @@ async function viewClick(e,t){if(!t){if(st.pop){st.pop=false;render()}return}
   case'mcancel':{const v=st.view,k=st.draft?.[ENT[v].key];st.mEdit=false;st.draft=clone(S[v]?.[sid(k)]||st.draft);st.snap=JSON.stringify(st.draft);render();break}
   case'addline':st.draft.lines.push({});render();break;
   case'delline':{const di=+t.dataset.i;st.draft.lines.splice(di,1);if(st.view==='grns'&&st.draft.lpns)st.draft.lpns=st.draft.lpns.filter(x=>x.line!==di).map(x=>x.line>di?{...x,line:x.line-1}:x);render();break}
-  case'addlpn':{const i=+t.dataset.i,L=st.draft.lpns||(st.draft.lpns=[]),l=st.draft.lines[i],mine=L.filter(x=>x.line===i);const left=+Math.max(0,n(l.qty)-mine.reduce((s,x)=>s+n(x.qty),0)).toFixed(3);L.push({line:i,lpn:`${st.draft.no||'GRN'}-L${i+1}-${mine.length+1}`,qty:left,bin:''});render();break}
+  case'addlpn':{const i=+t.dataset.i,L=st.draft.lpns||(st.draft.lpns=[]),l=st.draft.lines[i],mine=L.filter(x=>x.line===i);const left=+Math.max(0,n(l.qty)-mine.reduce((s,x)=>s+n(x.qty),0)).toFixed(3);L.push({line:i,lpn:lpnNo(st.draft,i),qty:left,bin:''});render();break}
+  case'genlpn':{const i=+t.dataset.i,c=Math.floor(n(document.querySelector(`[data-gcount="${i}"]`)?.value)),q=+n(document.querySelector(`[data-gqty="${i}"]`)?.value).toFixed(3);
+   if(!(c>0)||!(q>0)){toast('Enter the number of pallets and the qty per pallet.',1);break}
+   const L=st.draft.lpns||(st.draft.lpns=[]);for(let k=0;k<c;k++)L.push({line:i,lpn:lpnNo(st.draft,i),qty:q,bin:''});render();break}
   case'dellpn':{st.draft.lpns.splice(+t.dataset.j,1);render();break}
+  case'pkfefo':{pickSuggest(st.draft);render();break}
+  case'lpnlabel':{printLabels([t.dataset.lpn]);break}
+  case'lpnlabels':{printLabels((st.draft?.lpns||[]).map(x=>x.lpn));break}
   case'splitline':{const i=+t.dataset.i,src=st.draft.lines[i];st.draft.lines.splice(i+1,0,{item:src.item,wh:'',sup:'',batch:'',qty:''});render();break}
   case'resetask':{if(!R.canDelete(me.roles)){toast('Only the Master role can reset transactions.',1);break}const t=txnCounts();
    modal(`<h2>Reset all transactions?</h2><p>This permanently deletes <b>${t.reduce((a,[,k])=>a+k,0).toLocaleString('en-IN')}</b> transaction records for everyone. Masters and setup are kept. This can’t be undone — download a backup first if you may need this data.</p>

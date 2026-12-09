@@ -121,7 +121,7 @@ const ACT={
   // LPN plan: each line's LPN quantities must add up exactly to its received qty; LPN numbers must be unique
   d.lpns=(d.lpns||[]).filter(x=>n(d.lines[x.line]?.qty)>0);
   for(const [i,l] of d.lines.entries()){const q=n(l.qty);if(q<=0)continue;const mine=d.lpns.filter(x=>x.line===i),tot=mine.reduce((s,x)=>s+n(x.qty),0);
-   if(!mine.length)fail(`${l.item}: plan the LPNs (pallets) for this line first.`);
+   if(!mine.length)continue;
    if(mine.some(x=>!String(x.lpn||'').trim()||!(n(x.qty)>0)))fail(`${l.item}: every LPN needs a number and a quantity above zero.`);
    if(Math.abs(tot-q)>1e-6)fail(`${l.item}: LPNs add up to ${q3(tot)} but the received qty is ${q3(q)}.`)}
   d.lpns.forEach(x=>x.lpn=String(x.lpn).trim());

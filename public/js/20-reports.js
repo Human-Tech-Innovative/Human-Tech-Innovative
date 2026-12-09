@@ -15,7 +15,7 @@ const repPane=(ph,extra='')=>`<div class="pane"><button class="btn" data-act="re
 const curMonth=()=>today().slice(0,7);
 const monthName=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 // QC hold → store moves only shift stock between warehouses; across all warehouses they are not real inward / issue.
-const INTERNAL_MOVES=new Set(['QC release','QC accepted','QC rejected','Transfer Out','Transfer In']);
+const INTERNAL_MOVES=new Set(['QC release','QC accepted','QC rejected','Transfer Out','Transfer In','Pallet Pick to WIP','Pallet Return to Store']);
 const whName=c=>list('warehouses').find(w=>w.code===c)?.name||'';
 const storeCell=c=>c?`<span class="code">${esc(c)}</span>${whName(c)?` <span class="muted">${esc(whName(c))}</span>`:''}`:'<span class="muted">—</span>';
 function stockRepRows(month,wh){const start=month+'-01',[y,mo]=month.split('-').map(Number),next=new Date(Date.UTC(y,mo,1)).toISOString().slice(0,10),m={},avg={};
@@ -65,6 +65,7 @@ function ledgerHTML(){return `<div class="head"><div><div class="crumb">Inventor
  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Document</th><th>Item</th><th>Batch</th><th>Supplier</th><th>Warehouse</th><th>Party</th><th class="num">In</th><th class="num">Out</th><th class="num">Rate (₹)</th><th class="num">Value (₹)</th></tr></thead><tbody id="rrows"></tbody></table></div>`}
 function fillReport(){const q=st.q.toLowerCase().trim(),el=$('#rrows');if(!el)return;const wait=ready||mode==='local';
  if(st.view==='expiry'){expiryFill(el,q,wait);return}
+ if(st.view==='binstock'){binFill(el,q,wait);return}
  if(st.view==='stock'){let r=stockRepRows(st.month||curMonth(),st.filt);if(q)r=r.filter(x=>[x.item,x.name,x.type,x.group,x.sup,x.supName,scodeFor(x.item,x.sup)].join(' ').toLowerCase().includes(q));
   el.innerHTML=r.length?r.map(x=>`<tr><td>${esc(x.type)}</td><td>${esc(x.group||'—')}</td><td>${esc(x.name||x.item)}</td><td>${whLbl(x.wh)}</td><td>${x.sup?esc(x.supName||'—'):'<span class="muted">—</span>'}</td><td class="num">${q3(x.open)}</td><td class="num">${q3(x.inw)}</td><td class="num">${q3(x.out)}</td><td class="num"><b>${q3(x.bal)}</b></td><td>${esc(x.uom)}</td><td class="num">${fmt(x.rate)}</td><td class="num">${fmt(x.value)}</td></tr>`).join(''):`<tr><td colspan="12" class="empty">${wait?'No stock for this month.':'Loading…'}</td></tr>`;
   $('#rfoot').innerHTML=r.length?`<tr><td colspan="11"><b>Total stock value</b></td><td class="num"><b>${fmt(r.reduce((s,x)=>s+x.value,0))}</b></td></tr>`:''}

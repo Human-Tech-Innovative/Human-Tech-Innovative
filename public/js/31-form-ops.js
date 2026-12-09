@@ -133,6 +133,7 @@ async function masterEditSave(){const v=st.view,c=ENT[v],d=st.draft,key=sid(d[c.
  if(stock){TXLOG=[];
   try{for(const l of x.lines||[])if(c.lines?.some(f=>f.k==='batch'))l.batch=cleanBatch(l.batch);
    if(v==='grns')(x.lines||[]).forEach((l,i)=>{if(!isQC(l.item)&&n(old.lines?.[i]?.qty)!==n(l.qty)){l.accepted='';l.rejected=''}});
+   if(v==='grns')grnEditGuard(old,x);
    await unpostCounters(v,old,x);
    for(const [id,e] of Object.entries(S.ledger||{}))if(e&&e.ref===old.no)await del('ledger',id);
    await ACT[v].post(x);
@@ -141,3 +142,14 @@ async function masterEditSave(){const v=st.view,c=ENT[v],d=st.draft,key=sid(d[c.
   catch(e){await txRollback();toast(e.message||String(e),1);return false}}
  else{keepPostMeta(x,old);if(c.txn)snapNames(c,x);logAct(x,'Edited after posting (Master): '+note.join(', '));x.updatedAt=Date.now();await put(v,key,x)}
  st.draft=clone(x);st.snap=JSON.stringify(st.draft);return true}
+
+// Editing a posted GRN re-posts its receipt. If the old batch (or qty) was already issued by other documents,
+// the change would leave that batch negative. Check the balances first and block such edits.
+function grnEditGuard(old,x){const key=(item,wh,batch,sup)=>[item,wh,String(batch||'').trim(),sup||''].join('|');
+ const others={},keys=new Set();const contrib=(g,lines)=>{const m={};for(const [i,l] of (lines||[]).entries()){if(!l.item||n(l.accepted)<=0&&n(l.qty)<=0)continue;
+   const b=String(l.batch||'').trim()||(isTracked(l.item)?`${g.no}-${i+1}`:'');const q=n(l.accepted)>0?n(l.accepted):n(l.qty);const k=key(l.item,g.wh,b,g.supplier);m[k]=(m[k]||0)+q}return m};
+ const oldC=contrib(old,old.lines),newC=contrib(x,x.lines);
+ for(const k of [...Object.keys(oldC),...Object.keys(newC)])keys.add(k);
+ for(const e of Object.values(S.ledger||{}))if(e&&e.ref!==old.no){const k=key(e.item,e.wh,e.batch,e.sup);others[k]=(others[k]||0)+n(e.qty)}
+ for(const k of keys){const bal=(others[k]||0)+(newC[k]||0);if(bal<-1e-6){const [item,wh,batch]=k.split('|');
+   fail(`Batch ${batch||'(no batch)'} of ${itemNm(item)||item} in ${wh} has already been issued or moved; this GRN line’s quantity or batch can’t be changed. Post a stock adjustment instead.`)}}}

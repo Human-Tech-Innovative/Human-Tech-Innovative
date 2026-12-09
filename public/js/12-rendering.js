@@ -39,13 +39,13 @@ function render(){
  if(mode==='live'&&ready&&viewerOnly())h+=`<div class="note">You can view this ERP but can’t make changes yet. Ask the ERP admin to give you a role under Users &amp; Roles.</div>`;
  if(me.id&&!canSee(v))h+=noAccessHTML();
  else if(ENT[v])h+=st.draft?formHTML(v):listHTML(v);
- else h+=({expiry:expiryHTML,gpdash:gpdashHTML,boereg:boeregHTML,exbondreg:exbondRegHTML,roles:rolesHTML,apprflow:apprHTML,series:seriesHTML,printdesign:printDesignHTML,colsetup:colSetupHTML,products:productsHTML,dash:homeHTML,company:companyHTML,users:usersHTML,stock:stockHTML,batches:batchHTML,ledger:ledgerHTML,plan:planHTML,sched:schedHTML,attreg:attRegHTML,leavebal:leaveBalHTML,payslips:payslipsHTML,orgchart:orgChartHTML,hrdash:hrDashHTML,plantdash:dashHTML,menuorder:menuOrderHTML,roster:rosterHTML,auditlog:auditHTML}[v])();
+ else h+=({expiry:expiryHTML,gpdash:gpdashHTML,boereg:boeregHTML,exbondreg:exbondRegHTML,roles:rolesHTML,apprflow:apprHTML,series:seriesHTML,printdesign:printDesignHTML,colsetup:colSetupHTML,binstock:binHTML,products:productsHTML,dash:homeHTML,company:companyHTML,users:usersHTML,stock:stockHTML,batches:batchHTML,ledger:ledgerHTML,plan:planHTML,sched:schedHTML,attreg:attRegHTML,leavebal:leaveBalHTML,payslips:payslipsHTML,orgchart:orgChartHTML,hrdash:hrDashHTML,plantdash:dashHTML,menuorder:menuOrderHTML,roster:rosterHTML,auditlog:auditHTML}[v])();
  $('#view').innerHTML=h;if(v==='dash')fitHub();
  $('#view').querySelectorAll('[data-p]').forEach(el=>{if(!canSee(el.dataset.p))el.remove()});
  enhanceSelects($('#view'));
  if(!st.draft&&!['dash','company','users','roles','apprflow','series','menuorder','printdesign','colsetup'].includes(v)&&$('#view table')){const pane=$('#view .pane'),hasX=[...document.querySelectorAll('#view .btn')].some(b=>/excel/i.test(b.textContent)),btn=(hasX?'':'<button class="btn" data-act="tbl-xlsx">Export Excel</button>')+'<button class="btn" data-act="repprint">Export PDF</button>';if(pane)pane.insertAdjacentHTML('beforeend',btn);else $('#view .head')?.insertAdjacentHTML('afterend',`<div class="pane">${btn}</div>`)}
  $('#view').style.setProperty('--gc',`var(--g-${(grpOf(v)||'Home').toLowerCase()})`);
  if(ENT[v]&&!st.draft)fillRows();
- if(['stock','ledger','batches','expiry'].includes(v))fillReport();
+ if(['stock','ledger','batches','expiry','binstock'].includes(v))fillReport();
 }
 
