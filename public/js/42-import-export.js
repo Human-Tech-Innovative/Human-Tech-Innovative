@@ -68,7 +68,7 @@ function exportTemplate(){const v=st.view,c=ENT[v],hf=c.fields.filter(f=>!skipIm
   if(L.length){const rows=Math.max(...L.map(c=>c.length))-1,ls=xlSheet(wb,'Lists',L.map(c=>c[0]),Array.from({length:rows},(_,r)=>L.map(c=>c[r+1]??'')),{color:'FF7030A0'});
    for(const d of dvs){const col=ls.getColumn(d.li+1).letter,nm='List_'+(d.li+1);wb.definedNames.add(`Lists!$${col}$2:$${col}$${d.n+1}`,nm);
     const cl=ws.getColumn(d.ci+1).letter;ws.dataValidations.add(`${cl}2:${cl}2000`,{type:'list',allowBlank:true,formulae:[nm],showErrorMessage:true,errorStyle:'stop',errorTitle:'Not in the list',error:'Pick a value from the drop-down (see the Lists sheet).'})}}})}
-function exportReport(){const v=st.view;
+function exportReport(){const v=st.view;if(TXN_REG[v]){txnExport();return}
  if(v==='stock'){const mo=st.month||curMonth(),[y,m]=mo.split('-').map(Number),pm=monthName(new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7)),cm=monthName(mo);const r=stockRepRows(mo,st.filt);
   exportAoa('stock_on_hand_'+mo+(fsel().length?'_'+fsel().join('-'):''),['Item Type','Item Group','Item Name','Warehouse','Supplier Name',`Closing ${pm}`,`Inward ${cm}`,`Issued ${cm}`,'Balance Stock','UOM','Avg Cost (₹)','Stock Value (₹)'],r.map(x=>[x.type,x.group,x.name||x.item,whName(x.wh)||x.wh,x.supName,+x.open.toFixed(3),+x.inw.toFixed(3),+x.out.toFixed(3),+x.bal.toFixed(3),x.uom,+x.rate.toFixed(2),+x.value.toFixed(2)]))}
  if(v==='expiry'){const r=expiryRows();exportAoa('shelf_life_expiry',['Item Name','Batch','Warehouse','Qty','Unit','Received','Shelf Life (days)','Expiry','Days Left','Status','Value (₹)'],r.map(x=>[x.name||x.item,x.batch||'',whName(x.wh)||x.wh,n(x.qty),x.uom,x.first||'',x.shelf||'',x.exp||'',x.exp?x.ed:'',x.status,+x.value.toFixed(2)]))}

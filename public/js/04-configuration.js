@@ -24,7 +24,7 @@ const ENT={
   {k:'gstin',l:'GSTIN'},{k:'address',l:'Billing Address',t:'area',w:2},{k:'shipAddress',l:'Shipping Address',t:'area',w:2},{k:'city',l:'City'},{k:'state',l:'State',t:'sel',o:[...STATE_N,EXPORT_ST],req:1},{k:'country',l:'Country',req:1,def:'India'},
   {k:'creditLimit',l:'Credit Limit (₹)',t:'num'},{k:'payDays',l:'Payment Terms (days)',t:'num'},{k:'active',l:'Active',t:'bool',def:true}],
   cols:['code','name','city','state','country','phone','gstin','creditLimit','active']},
- bins:{title:'Bin Locations',one:'Bin',key:'code',mod:'stores',fields:[
+ bins:{title:'Bin Locations',one:'Bin',key:'code',imp:1,mod:'stores',fields:[
   {k:'code',l:'Bin Code (e.g. RM-S1-A03-L02-D01)',req:1},{k:'warehouse',l:'Warehouse',t:'ref',r:'warehouses',req:1},
   {k:'zone',l:'Zone',t:'sel',o:['Shuttle Racking','Floor / Pallet','QC Hold','WIP Line-side','Staging'],req:1},
   {k:'aisle',l:'Aisle'},{k:'level',l:'Level'},{k:'depth',l:'Depth (1 = front of lane)',t:'num'},
@@ -462,7 +462,7 @@ const NAV=[
  ['Quality',[['qcs','QC Inspections','Inspection']]],
  ['Production',[['prods','Production Orders','Orders'],['mtrs','Material Transfer Requests','Orders'],['sched','Machine Schedule','Planning'],['plan','Material Planning','Planning']]],
  ['Sales',[['sos','Sales Orders','Sales'],['dispatches','Dispatch Notes','Sales'],['sinv','Sales Invoices','Sales']]],
- ['Inventory',[['stock','Stock on Hand','Reports'],['batches','Batch Stock & Aging','Reports'],['expiry','Shelf Life & Expiry','Reports'],['ledger','Stock Ledger','Reports'],['binstock','Bin-wise Stock','Reports'],['journals','Stock Journal','Adjustments']]],
+ ['Inventory',[['stock','Stock on Hand','Reports'],['batches','Batch Stock & Aging','Reports'],['expiry','Shelf Life & Expiry','Reports'],['ledger','Stock Ledger','Reports'],['binstock','Bin-wise Stock','Reports'],['reg_grn','GRN Register','Transaction Registers'],['reg_qc','QC Stock Movement Register','Transaction Registers'],['reg_min','Material Issue Register','Transaction Registers'],['reg_mret','Material Return Register','Transaction Registers'],['reg_mtn','Material Transfer Register','Transaction Registers'],['reg_prod','Production Register','Transaction Registers'],['reg_dn','Dispatch Register','Transaction Registers'],['reg_exb','Ex-Bond Clearance Register','Transaction Registers'],['reg_pick','Pallet Pick to WIP Register','Transaction Registers'],['reg_sj','Stock Journal Register','Transaction Registers'],['journals','Stock Journal','Adjustments']]],
  ['HR',[['hrdash','HR Dashboard','HR'],['orgchart','Organization Chart','HR'],['employees','Employee Master','Employee'],['grades','Grade Master','Employee'],['shifts','Shift Master','Employee'],['holidays','Holiday List','Employee'],['leavetypes','Leave Types','Employee'],
    ['roster','Shift Schedule (Allocation)','Attendance & Leave'],['punches','Punch Data','Attendance & Leave'],['attreg','Attendance Register','Attendance & Leave'],['lvapps','Leave Application & Approval','Attendance & Leave'],['compoffs','Comp-Off Application & Approval','Attendance & Leave'],['leavebal','Leave Balance','Attendance & Leave'],['eops','Employee Gate Pass','Attendance & Leave'],
    ['saltpls','Salary Templates (CTC %)','Salary & Payroll'],['ctcs','Salary Structure (CTC)','Salary & Payroll'],['payruns','Payroll (Salary Processing)','Salary & Payroll'],['payslips','Salary Slip','Salary & Payroll'],
@@ -473,7 +473,7 @@ const NAV=[
    ['resigns','Resignation & Exit','Exit']]],
  ['Setup',[['company','Company Profile','Company & Users'],['users','User Master','Company & Users'],['roles','Role Center','Company & Users'],['apprflow','Approval Flow','Configuration'],['series','Number Series','Configuration'],['printdesign','Print Design','Configuration'],['colsetup','Column Widths','Configuration'],['menuorder','Menu Order','Configuration'],['auditlog','Transaction Log','Configuration']]],
 ];
-const PAGES=['gpdash','boereg','exbondreg','roles','apprflow','series','products','dash','company','users','stock','batches','expiry','ledger','plan','sched','attreg','leavebal','payslips','orgchart','hrdash','plantdash','menuorder','roster','auditlog','printdesign','colsetup'];
+const PAGES=['gpdash','boereg','exbondreg','roles','apprflow','series','products','dash','company','users','stock','batches','expiry','ledger','binstock','reg_grn','reg_qc','reg_min','reg_mret','reg_mtn','reg_prod','reg_dn','reg_exb','reg_pick','reg_sj','plan','sched','attreg','leavebal','payslips','orgchart','hrdash','plantdash','menuorder','roster','auditlog','printdesign','colsetup'];
 const PILL={Pending:'p-warn',Completed:'p-good',Draft:'',Created:'',Approved:'p-info',Released:'p-info',Confirmed:'p-info','In Progress':'p-warn','Partially Received':'p-warn','Partially Dispatched':'p-warn','Partially Returned':'p-warn',Out:'p-warn','Pending Approval':'p-warn',Rejected:'p-bad',Ordered:'p-good','Partially Ordered':'p-warn',Issued:'p-good','Partially Issued':'p-warn',
  Received:'p-good',Posted:'p-good',Finished:'p-good',Dispatched:'p-good',Returned:'p-good',Closed:'p-acc',Done:'p-good','Exit Completed':'p-acc',Cancelled:'p-bad',Active:'p-good','Notice Period':'p-warn',Left:'p-bad'};
 const pill=s=>`<span class="pill ${PILL[s]??''}">${esc(s)}</span>`;

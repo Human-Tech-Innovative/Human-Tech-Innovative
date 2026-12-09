@@ -64,6 +64,7 @@ function ledgerRows(){return list('ledger').sort((a,b)=>byCode(a,b)||String(a.da
 function ledgerHTML(){return `<div class="head"><div><div class="crumb">Inventory</div><h1>Stock Ledger</h1></div></div>${repPane('Search item, batch, document…')}
  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Document</th><th>Item</th><th>Batch</th><th>Supplier</th><th>Warehouse</th><th>Party</th><th class="num">In</th><th class="num">Out</th><th class="num">Rate (₹)</th><th class="num">Value (₹)</th></tr></thead><tbody id="rrows"></tbody></table></div>`}
 function fillReport(){const q=st.q.toLowerCase().trim(),el=$('#rrows');if(!el)return;const wait=ready||mode==='local';
+ if(TXN_REG[st.view]){txnFill(el,wait);return}
  if(st.view==='expiry'){expiryFill(el,q,wait);return}
  if(st.view==='binstock'){binFill(el,q,wait);return}
  if(st.view==='stock'){let r=stockRepRows(st.month||curMonth(),st.filt);if(q)r=r.filter(x=>[x.item,x.name,x.type,x.group,x.sup,x.supName,scodeFor(x.item,x.sup)].join(' ').toLowerCase().includes(q));
