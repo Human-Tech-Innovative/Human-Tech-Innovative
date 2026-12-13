@@ -289,7 +289,7 @@ function liveCalc(){const v=st.view,d=st.draft;if(!d)return;let keys;
 for(const ev of ['input','change'])document.addEventListener(ev,e=>{if(e.target.closest?.('input,select'))liveCalc()});
 // calculated columns of a line (Earned, OT Amount, PF, Net Pay…) follow what is typed in that line, without waiting for Save
 document.addEventListener('input',e=>{const t=e.target,d=st.draft;if(!d||t.dataset?.li==null||t.tagName==='SELECT')return;const l=d.lines?.[+t.dataset.li],tr=t.closest('tr');if(!l||!tr)return;
- ENT[st.view]?.lines?.forEach((f,i)=>{if(f.calc&&tr.children[i+1])tr.children[i+1].innerHTML=esc(f.calc(d,l)||'—').split('; ').join('<br>')})});
+ ENT[st.view]?.lines?.forEach(f=>{const td=f.calc?tr.querySelector(`td[data-calc="${f.k}"]`):null;if(td)td.innerHTML=esc(f.calc(d,l)||'—').split('; ').join('<br>')})});
 /* autofill on change */
 const LIVE_K={employees:['probation','sameAddr','address','annualCtc','tds','name'],resigns:['noticeDays'],boes:['bcdD','aidcD','swsD','addD','sgdD','igstD','cessD']};   // non-select fields that recalculate other fields
 function onField(v,k,d){let r=0;const c=ENT[v];
