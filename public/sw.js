@@ -1,6 +1,9 @@
 // Human Tech service worker: lets the app install on phones and open instantly.
 // ERP data (/api, /ws) is never cached — it always comes live from the server.
-const CACHE = 'Human Tech-v45';
+// App files (HTML, JS, CSS, JSON) are always requested from the server first, so a delivered change
+// shows on the next reload; the cache is only the offline fallback.
+// Bump CACHE on every release so old caches are removed when the new worker activates.
+const CACHE = 'Human Tech-v46';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/vendor/xlsx.full.min.js',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png'];
 
@@ -14,32 +17,24 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+const isAppFile = p => p === '/' || /\.(html|js|css|json)$/.test(p);
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/ws')) return;
 
-  // Page modules (/js/*.js): always try the server first, so a changed page shows at once.
-  if (url.pathname.startsWith('/js/')) {
-    e.respondWith(fetch(req).then(res => {
+  // Pages and app code: network first, bypassing the browser's HTTP cache. Cache only when offline.
+  if (req.mode === 'navigate' || isAppFile(url.pathname)) {
+    e.respondWith(fetch(req, req.mode === 'navigate' ? undefined : { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req)));
+    }).catch(() => caches.match(req).then(hit => hit || caches.match('/index.html'))));
     return;
   }
 
-  // Pages: always try the server first so updates show at once; fall back to the cached copy offline.
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put('/index.html', copy));
-      return res;
-    }).catch(() => caches.match('/index.html')));
-    return;
-  }
-
-  // Icons, Excel library: serve from cache, refresh in the background.
+  // Icons, Excel library, manifest: serve from cache, refresh in the background.
   e.respondWith(caches.match(req).then(hit => {
     const net = fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
