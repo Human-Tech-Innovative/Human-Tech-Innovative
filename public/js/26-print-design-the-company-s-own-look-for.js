@@ -54,7 +54,7 @@ function printDesignHTML(){if(!pdDirty||!pdDraft)pdDraft=pdGet(clone(PRINT));con
  ${pdTplHTML(p,ro)}${designerHTML(p,ro)}
  <section class="tab"><h2>Preview</h2>
  <iframe id="pdprev" title="Print preview" sandbox="" style="width:100%;height:620px;border:0;background:#fff" srcdoc="${esc(pdPage(p))}"></iframe></section>`}
-const pdPage=p=>{const tpl=p.templates?.[pdKind];if(tpl&&TX_KIND_SET.has(pdKind))return applyPrint(txTemplate(tpl,pdKind,txSampleDoc(pdKind)),pdKind,p);return applyPrint(LY[pdKind]&&p.layouts?.[pdKind]?.on?lyPreview(pdKind,p.layouts[pdKind]):pdSample(pdKind),pdKind,p)};
+const pdPage=p=>{const tpl=p.templates?.[pdKind];if(tpl&&pdKind==='report')return applyPrint(rptTemplate(tpl,rptSampleData()),pdKind,p);const dtpl=tpl||TX_DEFAULT_TPL[pdKind];if(dtpl&&TX_KIND_SET.has(pdKind))return applyPrint(txTemplate(dtpl,pdKind,txSampleDoc(pdKind)),pdKind,p);return applyPrint(LY[pdKind]&&p.layouts?.[pdKind]?.on?lyPreview(pdKind,p.layouts[pdKind]):pdSample(pdKind),pdKind,p)};
 const pdRefresh=()=>{const f=$('#pdprev');if(f)f.srcdoc=pdPage(pdDraft)};
 function pdInput(e){const t=e.target;if(st.view!=='printdesign'||!pdDraft)return;
  if(t.id==='pdkind'){if(pdKind!==t.value){pdKind=t.value;render()}return}
@@ -71,9 +71,10 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]
  if(a==='pdlhdel'){pdDraft.letterhead='';pdDraft.header='standard';pdDirty=true;render()}
  if(a==='repprint')printReport()});
 // any list / report on screen → Print / PDF with the same design
-function printReport(){const V0=$('#view'),title=V0.querySelector('h1')?.textContent||'Report';
+function printReport(){const rtpl=PRINT.templates?.report;if(rtpl&&$('#view table')){const dd=rptData();printDoc(rptTemplate(rtpl,dd),dd.title.replace(/[^\w-]+/g,'_')+'.html','report');return}
+ const V0=$('#view'),title=V0.querySelector('h1')?.textContent||'Report';
  const tables=[...V0.querySelectorAll('table')].map(t=>{const c=t.cloneNode(true);c.querySelectorAll('button,.xbtn,input[type=checkbox]').forEach(x=>x.remove());c.querySelectorAll('input,select,textarea').forEach(x=>x.replaceWith(x.value||''));c.querySelectorAll('[style],[class]').forEach(x=>{if(!x.matches('.num,.n'))x.removeAttribute('class');x.removeAttribute('style')});c.removeAttribute('class');c.removeAttribute('style');return c.outerHTML});
  if(!tables.length){toast('Nothing to print on this page.',1);return}const co=company;
- printDoc(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:11px/1.4 'Segoe UI',system-ui,sans-serif;color:#111;margin:20px}h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #666;padding:4px 5px;text-align:left;vertical-align:top}th{background:#eee}.num,.n{text-align:right}svg{width:12px;height:12px}</style></head><body>
- <div class="lh"><h1>${esc(co.legal||co.name||'')}</h1><div>${esc(co.address||'').replace(/\n/g,', ')}</div></div><h2>${esc(title)}</h2><div>Printed on ${esc(fmtD(today()))}</div>${tables.join('')}</body></html>`,title.replace(/[^\w-]+/g,'_')+'.html','report')}
+ printDoc(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:11px/1.4 'Segoe UI',system-ui,sans-serif;color:#111;margin:20px}h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #666;padding:4px 5px;text-align:left;vertical-align:top}th{background:#eee}thead{display:table-header-group}tr{page-break-inside:avoid}.num,.n{text-align:right}svg{width:12px;height:12px}</style></head><body>
+ <div class="lh"><h1>${esc(co.legal||co.name||'')}</h1><div>${esc(co.address||'').replace(/\n/g,', ')}</div></div><h2>${esc(title)}</h2><div>Printed on ${esc(fmtD(today()))} · Filters: ${esc(reportFilterText())}</div>${tables.join('')}</body></html>`,title.replace(/[^\w-]+/g,'_')+'.html','report')}
 

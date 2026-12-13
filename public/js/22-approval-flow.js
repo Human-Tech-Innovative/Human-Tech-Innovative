@@ -400,7 +400,7 @@ function txPrint(v,d){
  ${amtWords}${remarks}
  <div class="sig"><div>Prepared by<br><b>${esc(d.createdBy?nameOf(d.createdBy):'')}</b></div><div>Checked by</div><div>Approved by<br><b>${esc(d.approvedName||(d.approvedBy?nameOf(d.approvedBy):''))}</b></div><div>For ${esc(co.legal||co.name||'')}<br>Authorised signatory</div></div>
  <div class="fine">This is a computer generated ${esc(title.toLowerCase())}.</div></body></html>`;
- {const tpl=PRINT.templates?.[v];printDoc(tpl&&TX_KIND_SET.has(v)?txTemplate(tpl,v,d):html,sid(d.no||v)+'.html',v)}
+ {const tpl=PRINT.templates?.[v]||TX_DEFAULT_TPL[v];printDoc(tpl&&TX_KIND_SET.has(v)?txTemplate(tpl,v,d):html,sid(d.no||v)+'.html',v)}
 }
 // Print action on every store document
 FLOWACT.txprint=(d,v)=>{txPrint(v,d);return 'stay'};
