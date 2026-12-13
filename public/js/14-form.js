@@ -100,6 +100,15 @@ function boeRecv(no,skip){const m={};for(const g of list('grns'))if(g.boe===no&&
 function boeItems(b){const m={};for(const l of b.lines||[])if(l.item){const x=m[l.item]||(m[l.item]={item:l.item,qty:0,landed:0,hsn:l.hsn||''});x.qty+=n(l.qty);x.landed+=n(l.landed)}
  for(const x of Object.values(m))x.rate=x.qty?x.landed/x.qty:0;return m}
 function boePending(b,skip){const r=boeRecv(b.no,skip);return Object.values(boeItems(b)).reduce((t,x)=>t+Math.max(0,x.qty-n(r[x.item])),0)}
+// Import GRN against a BOE: what is left of each BOE item after the GRNs already posted against it
+function boeLineBal(d,l){if(!d.boe)return '';const b=get('boes',d.boe);if(!b)return '';const x=boeItems(b)[l.item];if(!x)return l.item?'Not in this BOE':'';
+ const earlier=n(boeRecv(b.no,d.no)[l.item]),left=x.qty-earlier-n(l.qty);
+ return `BOE ${q3(x.qty)}; received earlier ${q3(earlier)}; this GRN ${q3(n(l.qty))}; left ${q3(left)}`}
+function boeQtyCheck(d){const b=get('boes',d.boe);if(!b)return;const its=boeItems(b),recv=boeRecv(b.no,d.no);
+ for(const l of d.lines||[]){const q=n(l.qty);if(q<=0)continue;const x=its[l.item];
+  if(!x)fail(`${l.item} is not in Bill of Entry ${b.boeNo}.`);
+  const left=x.qty-n(recv[l.item]);
+  if(q>left+1e-6)fail(`${l.item}: Bill of Entry ${b.boeNo} has only ${q3(Math.max(0,left))} left (BOE ${q3(x.qty)}, already received ${q3(recv[l.item]||0)}).`)}}
 function boeSummaryHTML(d){const c=boeCalc(d),cur=d.currency||'FC',k=(l,v,h)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${h?`<small>${h}</small>`:''}</div>`;
  if(!c.rows.length)return '<p class="muted">Add the imported items to see the duty and landed cost.</p>';
  const recv=d.no?boeRecv(d.no):{},its=boeItems({lines:d.lines}),f2=v=>fmt(v),u=i=>esc(get('items',i)?.uom||'');

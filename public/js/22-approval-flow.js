@@ -106,6 +106,7 @@ const ACT={
  grns:{post:async d=>{const direct=d.against==='Direct';let po=null;
   if(d.pos===IMPORT_ST&&!d.boe)fail('Import supplier: select the Bill of Entry first — each item’s landed cost is taken from it.');
   if(d.boe)grnBoeCheck(d);
+  if(d.boe)boeQtyCheck(d);
   if(direct){if(!get('suppliers',d.supplier))fail('Select the supplier.');for(const l of d.lines)if(n(l.qty)>0&&!(n(l.rate)>0))fail(`${l.item}: enter the rate.`)}
   else{po=get('pos',d.po);if(!po)fail('Purchase order not found.');if(!['Approved','Partially Received'].includes(po.status))fail(`${po.no} is ${po.status}; only approved POs can be received.`)}
   const p=po?clone(po):null;
@@ -185,7 +186,7 @@ const ACT={
   approve:d=>{d.status='Approved';d.approvedBy=me.id},reject:d=>{d.status='Rejected'},close:d=>{d.lines=(d.lines||[]).map(l=>({...l,closed:Math.max(0,+(n(l.qty)-n(l.moved)).toFixed(3))}));d.status='Closed';d.closedBy=me.id;d.closedAt=Date.now()},
   mkmtn:d=>{openNew('mtns',{mtr:d.no,receivedBy:d.requestedBy||''});return 'nav'}},
  mtns:{post:async d=>{const m=get('mtrs',d.mtr);if(!m)fail('Transfer request not found.');if(!['Approved','Partially Transferred'].includes(m.status))fail(`${m.no} is ${m.status}.`);
-  const FW=l=>l.wh||d.fromWh;if(!d.toWh)fail('The request has no WIP warehouse.');if(d.lines.some(l=>n(l.qty)>0&&!FW(l)))fail('Select the From (Store) on every transfer line.');if(d.lines.some(l=>n(l.qty)>0&&FW(l)===d.toWh))fail('From and To warehouse are the same.');const need={};for(const l of d.lines)if(n(l.qty)>0&&isStocked(l.item)){const k=[FW(l),l.item,cleanBatch(l.batch)||'',l.sup||''].join('|');need[k]=(need[k]||0)+n(l.qty)}for(const [k,q] of Object.entries(need)){const [w,it,b,sp]=k.split('|');const have=batchBal(it,w).filter(x=>(!b||x.batch===b)&&(!sp||x.sup===sp)).reduce((t,x)=>t+x.qty,0);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}${sp?' (this supplier)':''}: only ${q3(have)} in ${w}, this transfer needs ${q3(q)}.`)}
+  const FW=l=>l.wh;if(!d.toWh)fail('The request has no WIP warehouse.');if(d.lines.some(l=>n(l.qty)>0&&!FW(l)))fail('Select the From (Store) on every transfer line.');if(d.lines.some(l=>n(l.qty)>0&&FW(l)===d.toWh))fail('From and To warehouse are the same.');const need={};for(const l of d.lines)if(n(l.qty)>0&&isStocked(l.item)){const k=[FW(l),l.item,cleanBatch(l.batch)||'',l.sup||''].join('|');need[k]=(need[k]||0)+n(l.qty)}for(const [k,q] of Object.entries(need)){const [w,it,b,sp]=k.split('|');const have=batchBal(it,w).filter(x=>(!b||x.batch===b)&&(!sp||x.sup===sp)).reduce((t,x)=>t+x.qty,0);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}${sp?' (this supplier)':''}: only ${q3(have)} in ${w}, this transfer needs ${q3(q)}.`)}
   const x=clone(m);let k=0;const lines=d.lines.filter(l=>n(l.qty)>0);if(!lines.length)fail('Enter a transfer qty on at least one line.');
   for(const l of lines){const left=x.lines.filter(y=>y.item===l.item).reduce((t,y)=>t+n(y.qty)-n(y.moved),0);if(n(l.qty)>left+1e-6)fail(`${l.item}: only ${q3(left)} pending on ${m.no}.`);
    if(isStocked(l.item)){const have=String(l.batch||'').trim()?batchQty(l.item,FW(l),cleanBatch(l.batch)):onHand(l.item,FW(l));if(have<n(l.qty)-1e-6)fail(`${l.item}: only ${q3(have)} in ${FW(l)}.`)}}
