@@ -1,6 +1,9 @@
 /* ---------- print design: the company's own look for every printout / PDF (Setup → Print Design) ---------- */
 let PRINT={},pdDraft=null,pdDirty=false,pdKind='invoice';
-const PD_KINDS=[['invoice','Tax Invoice'],['gatepass','Material Gate Pass'],['payslip','Salary Slip'],['letter','HR Letters'],['report','Reports / Lists']];
+// transaction documents get their own print design (header, footer, paper, notes) and an optional HTML template
+const TX_PD_KINDS=[['pos','Purchase Order'],['prs','Purchase Requisition'],['grns','Goods Receipt (GRN)'],['mtns','Material Transfer Note'],['mins','Material Issue Note'],['mrets','Material Return Note'],['mrs','Material Request Note'],['journals','Stock Journal Voucher'],['qcs','QC Inspection Report'],['dispatches','Dispatch Note'],['rgprets','RGP Return Note']];
+const TX_KIND_SET=new Set(TX_PD_KINDS.map(x=>x[0]));
+const PD_KINDS=[['invoice','Tax Invoice'],['gatepass','Material Gate Pass'],['payslip','Salary Slip'],['letter','HR Letters'],['report','Reports / Lists'],...TX_PD_KINDS];
 const PD_FONTS={'':'Keep current font',Arial:'Arial, Helvetica, sans-serif',Calibri:'Calibri, Carlito, sans-serif','Times New Roman':'"Times New Roman", Times, serif',Georgia:'Georgia, serif',Verdana:'Verdana, sans-serif'};
 const PD_DEF={useColor:false,color:'#1b6f72',font:'',size:'',paper:'A4',orient:'portrait',reportOrient:'landscape',margin:10,header:'standard',letterhead:'',space:35,footer:'',watermark:'',notes:{},css:''};
 const pdGet=p=>({...PD_DEF,...p,notes:{...(p?.notes||{})},layouts:clone(p?.layouts||{})});
@@ -48,10 +51,10 @@ function printDesignHTML(){if(!pdDirty||!pdDraft)pdDraft=pdGet(clone(PRINT));con
   ${fld('Watermark text (blank = none)',inp('watermark','text'))}</div></section>
  <section class="tab"><h2>Terms / note at the bottom</h2><div style="${grid}">${PD_KINDS.map(([k,t])=>fld(t,`<textarea data-pdn="${k}" rows="3" ${dis}>${esc(p.notes[k]||'')}</textarea>`)).join('')}
   ${fld('Advanced: extra CSS (optional)',`<textarea data-pd="css" rows="3" ${dis} placeholder="h1{font-size:24px}">${esc(p.css)}</textarea>`,1)}</div></section>
- ${designerHTML(p,ro)}
+ ${pdTplHTML(p,ro)}${designerHTML(p,ro)}
  <section class="tab"><h2>Preview</h2>
  <iframe id="pdprev" title="Print preview" sandbox="" style="width:100%;height:620px;border:0;background:#fff" srcdoc="${esc(pdPage(p))}"></iframe></section>`}
-const pdPage=p=>applyPrint(LY[pdKind]&&p.layouts?.[pdKind]?.on?lyPreview(pdKind,p.layouts[pdKind]):pdSample(pdKind),pdKind,p);
+const pdPage=p=>{const tpl=p.templates?.[pdKind];if(tpl&&TX_KIND_SET.has(pdKind))return applyPrint(txTemplate(tpl,pdKind,txSampleDoc(pdKind)),pdKind,p);return applyPrint(LY[pdKind]&&p.layouts?.[pdKind]?.on?lyPreview(pdKind,p.layouts[pdKind]):pdSample(pdKind),pdKind,p)};
 const pdRefresh=()=>{const f=$('#pdprev');if(f)f.srcdoc=pdPage(pdDraft)};
 function pdInput(e){const t=e.target;if(st.view!=='printdesign'||!pdDraft)return;
  if(t.id==='pdkind'){if(pdKind!==t.value){pdKind=t.value;render()}return}
