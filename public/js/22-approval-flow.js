@@ -465,6 +465,9 @@ function exbondRegHTML(){const f=st.boef||{},r=exbondFiltered(),T=k=>r.reduce((t
 /* ---------- MTN save-time stock check: list every short item/batch at once ---------- */
 function mtnShortages(d){
   const need={},rows=[];
+  // older drafts kept one header store (fromWh) and left the line store blank: take it onto the line so the check sees it
+  for(const l of d.lines||[])if(!l.wh&&d.fromWh&&n(l.qty)>0)l.wh=d.fromWh;
+  for(const [i,l] of (d.lines||[]).entries())if(n(l.qty)>0&&!l.wh)throw new Error(`Line ${i+1} (${itemNm(l.item)||l.item||'no item'}): select the From (Store).`);
   for(const l of d.lines||[]){
     if(!(n(l.qty)>0)||!isStocked(l.item))continue;
     const k=[l.wh||'',l.item,cleanBatch(l.batch)||'',l.sup||''].join('|');
