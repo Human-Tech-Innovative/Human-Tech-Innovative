@@ -14,7 +14,7 @@ async function saveDraft(quiet){const v=st.view,c=ENT[v],d=st.draft;if(!(st.isNe
  {const be=backDateErr(v,d,st.isNew?null:S[v]?.[sid(d[c.key])]);if(be){toast(be,1);return false}}
  if((c.edit||[]).includes(d.status||'Draft')){const se=reqStockErr(v,d);if(se){toast(se,1);return false}}
  if(v==='items'){const ge=groupErr(d);if(ge){toast(ge,1);return false}}
- try{c.beforeSave?.(d)}catch(e){toast(e.message||String(e),1);return false}
+ try{c.beforeSave?.(d)}catch(e){if(e&&e.html){modal(e.html);return false}toast(e.message||String(e),1);return false}
  if(c.txn&&(st.isNew||!d.snap||!c.edit||c.edit.includes(d.status||'Draft')))snapNames(c,d);   // posted / approved documents keep the names they had
  for(const f of (c.lines||[]).filter(f=>f.calc))for(const l of d.lines||[])l[f.k]=f.calc(d,l);
  if(v==='supcodes'){const dup=list('supcodes').find(x=>x.supplier===d.supplier&&x.item===d.item&&x.id!==d.id);if(dup){toast(`${d.item} already has a code for this supplier (${dup.id}: ${dup.scode}).`,1);return false}}

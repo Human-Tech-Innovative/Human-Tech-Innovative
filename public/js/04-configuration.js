@@ -409,6 +409,7 @@ const ENT={
   {k:'against',l:'Transfer Against',t:'ro'},{k:'mo',l:'Production Order',t:'ref',r:'prods',ro:1,when:d=>!!d.mo},
 {k:'toWh',l:'To (WIP)',t:'ref',r:'warehouses',ro:1},
   {k:'receivedBy',l:'Received By (Production)',t:'ref',r:'employees',flt:x=>x.active!==false,req:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
+  beforeSave:d=>{const s=mtnShortages(d);if(s.length)throw {html:mtnShortHTML(s)}},
   splitLines:1,lines:[{k:'item',l:'Item',t:'ref',r:'items',ro:1},{k:'wh',l:'From Store',t:'ref',r:'warehouses',flt:(x,d,l)=>!isWipWh(x)&&(!isStocked(l?.item)||onHand(l.item,x.code)>1e-9)},{k:'sup',l:'Supplier (optional)',t:'ref',r:'suppliers',flt:(x,d,l)=>{const w=l?.wh;return !isStocked(l?.item)||!w||batchBal(l.item,w).some(b=>b.qty>1e-9&&(b.sup===x.id||b.sup===x.code))}},{k:'avail',l:'Stock Available',calc:(d,l)=>d.status==='Posted'?'':stockText(l.item,l.wh)},{k:'qty',l:'Transfer Qty',t:'num',req:1},{k:'batch',l:'Batch (blank = FIFO)'}],
   cols:['no','date','mtr','against','mo','toWh','receivedBy','status']},
  qcs:{title:'QC Inspections',one:'QC Inspection',key:'no',pre:'QC',txn:1,mod:'quality',edit:['Pending'],noAdd:1,noNew:1,fields:[

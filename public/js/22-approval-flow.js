@@ -461,3 +461,24 @@ function exbondRegHTML(){const f=st.boef||{},r=exbondFiltered(),T=k=>r.reduce((t
   <td class="num">${q3(x.rec)}</td><td class="num">${q3(x.cons)}</td><td class="num">${q3(x.dutyQty)}</td><td class="num ${x.pendQty>1e-9?'warnc':''}">${q3(x.pendQty)}</td><td class="num"><b>${q3(x.bal)}</b></td><td class="num">${fmt(x.pendAmt)}</td><td class="num">${fmt(x.dutyAmt)}</td>
   <td>${x.exbs.map(g=>`<a href="#" data-goto="exbonds" data-id="${esc(sid(g))}" class="code">${esc(g)}</a>`).join(', ')||'<span class="muted">—</span>'}</td></tr>`).join(''):`<tr><td colspan="16" class="muted">No Bill of Entry stock${list('boes').length?' matches the filter':' yet — add one in EXIM → Bill of Entry, then receive it on a GRN'}.</td></tr>`}</tbody></table></div>
  <p class="hint">Received = GRN qty against the BOE batch. Consumed = issued / transferred out of the bonded warehouse. Duty paid = qty cleared through an Ex-Bond Clearance. Pending duty qty = balance still in bond for an “Into Bond” BOE (duty not yet paid); pending duty ₹ is an estimate at the BOE’s duty per unit.</p></div>`}
+
+/* ---------- MTN save-time stock check: list every short item/batch at once ---------- */
+function mtnShortages(d){
+  const need={},rows=[];
+  for(const l of d.lines||[]){
+    if(!(n(l.qty)>0)||!isStocked(l.item))continue;
+    const k=[l.wh||'',l.item,cleanBatch(l.batch)||'',l.sup||''].join('|');
+    const g=need[k]??={item:l.item,wh:l.wh||'',batch:cleanBatch(l.batch)||'',sup:l.sup||'',qty:0};
+    g.qty+=n(l.qty);
+  }
+  for(const g of Object.values(need)){
+    if(!g.wh)continue;
+    const have=batchBal(g.item,g.wh).filter(x=>(!g.batch||x.batch===g.batch)&&(!g.sup||x.sup===g.sup)).reduce((t,x)=>t+x.qty,0);
+    if(have<g.qty-1e-6)rows.push({...g,have,short:g.qty-have});
+  }
+  return rows;
+}
+function mtnShortHTML(rows){
+  const tr=rows.map(r=>`<tr><td>${esc(itemNm(r.item)||r.item)}</td><td>${r.batch?esc(r.batch):'<i>FIFO</i>'}</td><td>${whLbl(r.wh)}</td><td>${r.sup?esc(supName(r.sup)||r.sup):'—'}</td><td class="num">${q3(Math.max(0,r.have))}</td><td class="num">${q3(r.qty)}</td><td class="num"><b>${q3(r.short)}</b></td></tr>`).join('');
+  return `<h3>Stock short for ${rows.length} item${rows.length>1?'s':''}</h3><p>The batch(es) below do not have enough stock for the transfer quantity. Reduce the transfer qty, pick another batch or store, then save again.</p><div class="tablewrap"><table class="grid"><thead><tr><th>Item</th><th>Batch</th><th>From store</th><th>Supplier</th><th class="num">Available</th><th class="num">Transfer qty</th><th class="num">Short by</th></tr></thead><tbody>${tr}</tbody></table></div><div class="acts"><button class="btn" data-act="mclose">OK</button></div>`;
+}
