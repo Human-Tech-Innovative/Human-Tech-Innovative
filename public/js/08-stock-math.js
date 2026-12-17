@@ -1,5 +1,9 @@
 /* ---------- stock math ---------- */
 function onHand(item,wh){let q=0;for(const l of list('ledger'))if(l.item===item&&(!wh||l.wh===wh))q+=n(l.qty);return q}
+// Batch costing: a batch-tracked item is costed batch by batch (moving average of that batch's own receipts and issues).
+// Items not tracked by batch use the item's weighted average.
+function batchRate(item,batch){const b=String(batch||'');if(!b)return avgCost(item);let q=0,v=0;for(const l of list('ledger'))if(l.item===item&&String(l.batch||'')===b){q+=n(l.qty);v+=n(l.value)}return q>1e-9?v/q:avgCost(item)}
+function issueRate(item,batch){return isTracked(item)?batchRate(item,batch):avgCost(item)}
 function avgCost(item){let q=0,v=0;for(const l of list('ledger'))if(l.item===item&&n(l.qty)>0){q+=n(l.qty);v+=n(l.qty)*n(l.rate)}return q?v/q:n(get('items',item)?.stdCost)}
 function openPoQty(item){let q=0;for(const p of list('pos'))if(['Approved','Partially Received'].includes(p.status))for(const l of p.lines||[])if(l.item===item)q+=Math.max(0,n(l.qty)-n(l.recv));return q}
 function docTotal(d){return (d.lines||[]).reduce((s,l)=>s+n(l.qty)*n(l.rate),0)}

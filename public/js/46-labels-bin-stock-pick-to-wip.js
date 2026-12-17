@@ -81,7 +81,7 @@ ACT.lpnpicks={
   if(d.reqs){const got={};for(const l of L)got[l.item]=+((got[l.item]||0)+n(l.qty)).toFixed(3);
    for(const it of Object.keys(d.reqs)){const g=got[it]||0;if(Math.abs(g-n(d.reqs[it]))>1e-6)fail(itemNm(it)+': requirement is '+q3(d.reqs[it])+' but pallets picked add up to '+q3(g)+'. Fix the pallet lines or press Suggest again.')}}
   d.lines=L;const dt=d.postDate||d.date,type=back?'Pallet Return to Store':'Pallet Pick to WIP';
-  for(const [i,l] of L.entries()){const p=get('pallets',l.lpn),q=n(l.qty),rate=avgCost(p.item);
+  for(const [i,l] of L.entries()){const p=get('pallets',l.lpn),q=n(l.qty),rate=issueRate(p.item,p.batch||'');
    await addLedger([{id:'PKO-'+d.no+'-'+i,date:dt,type,ref:d.no,item:p.item,wh:d.wh,qty:-q,rate,party:d.toWh,batch:p.batch||'',sup:p.supplier||'',exp:p.exp||''},
     {id:'PKI-'+d.no+'-'+i,date:dt,type,ref:d.no,item:p.item,wh:d.toWh,qty:q,rate,party:d.wh,batch:p.batch||'',sup:p.supplier||'',exp:p.exp||''}]);
    const wl=p.lpn+'-'+d.no+'-'+(i+1);l.wipLpn=wl;

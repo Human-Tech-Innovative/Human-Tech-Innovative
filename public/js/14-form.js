@@ -86,7 +86,8 @@ function boeCalc(d){const L=(d.lines||[]).filter(l=>l.item),ex=n(d.exRate),fob=L
   const base=r2(av+bcd+aidc+sws+add+sgd),igst=r1(base*pct(l,'igst')/100),cess=r1(base*pct(l,'cess')/100);
   return {l,item:l.item,qty:n(l.qty),rate:n(l.rate),fob:fob[i],fr,cif:fob[i]+fr,ins,av,bcd,aidc,sws,add,sgd,base,igst,cess,customs:r2(bcd+aidc+sws+add+sgd),pIgst:pct(l,'igst')}});
  const AV=rows.reduce((t,r)=>t+r.av,0),loc=n(d.cha)+n(d.portCh)+n(d.shipCh)+n(d.transport)+n(d.otherCh),itc=d.itc!==false;
- for(const r of rows){r.loc=r2(AV?loc*r.av/AV:0);r.landed=r2(r.av+r.customs+r.loc+(itc?0:r.igst+r.cess));r.lrate=r.qty?r.landed/r.qty:0}
+ const dutyPaid=d.boeType!=='Into Bond (Warehousing)'; // home consumption / ex-bond BOE: duty already paid, so it is cost; into bond: paid at ex-bond clearance
+ for(const r of rows){r.loc=r2(AV?loc*r.av/AV:0);r.landed=r2(r.av+r.loc+(dutyPaid?r.customs+(itc?0:r.igst+r.cess):0));r.lrate=r.qty?r.landed/r.qty:0}
  // BOE totals: IGST and cess are rounded to the rupee on their own, then the total duty to the nearest rupee (Section 154A)
  const T=k=>r2(rows.reduce((t,r)=>t+n(r[k]),0)),igR=Math.round(T('igst')),ceR=Math.round(T('cess')),exact=r2(T('customs')+igR+ceR),payable=Math.round(exact);
  return {rows,ex,F,fr:T('fr'),frInc,insInc,frPct,insPct,ins:T('ins'),cif:T('cif'),av:T('av'),bcd:T('bcd'),aidc:T('aidc'),sws:T('sws'),add:T('add'),sgd:T('sgd'),base:T('base'),igst:T('igst'),cess:T('cess'),igR,ceR,customs:T('customs'),loc,landed:T('landed'),itc,

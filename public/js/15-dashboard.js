@@ -1,6 +1,6 @@
 /* ---- dashboard ---- */
 function dashHTML(){
- const items=list('items');let sv=0;for(const it of items)sv+=Math.max(0,onHand(it.code))*avgCost(it.code);
+ const items=list('items');let sv=0;for(const it of items)sv+=isTracked(it.code)?list('ledger').filter(l=>l.item===it.code).reduce((t,l)=>t+n(l.value),0):Math.max(0,onHand(it.code))*avgCost(it.code);
  const openPO=list('pos').filter(p=>['Approved','Partially Received'].includes(p.status));
  const mos=list('prods'),wip=mos.filter(m=>['Released','In Progress'].includes(m.status));
  const openSO=list('sos').filter(s=>['Confirmed','Partially Dispatched'].includes(s.status));

@@ -303,16 +303,16 @@ const ENT={
    {k:'rate',l:'Rate (₹)',t:'num',req:1,roIf:d=>d.against!=='Direct'||!!d.boe,editAfter:d=>grnOpen(d)&&!d.boe},{k:'gst',l:'GST %',t:'num'},{k:'batch',l:'Batch / Lot No.'},{k:'exp',l:'Expiry',t:'date'}],
   cols:['no','date','against','po','supplier','invNo','wh','status','billed','gtotal']},
  exbonds:{title:'Ex-Bond Clearance (Duty Payment)',one:'Ex-Bond Clearance',key:'no',pre:'EXB',txn:1,mod:'exim',edit:['Draft'],
-  linesTitle:'Items cleared from bond',linesHint:'Enter the batch and the qty whose duty is now paid. The qty leaves the bonded warehouse stock and the duty is recorded against the original BOE in the Ex-Bond Register.',fields:[
+  linesTitle:'Items cleared from bond',linesHint:'Enter the batch and the qty whose duty is now paid. Duty paid ₹ is added to the cost of that qty (Ind AS 2); leave it blank to use the duty per unit on the BOE. The qty leaves the bonded stock at that cost, and the duty is recorded against the original BOE in the Ex-Bond Register.',fields:[
   {k:'no',l:'Clearance No.',t:'ro'},{k:'date',l:'Clearance Date',t:'date',req:1,def:today},
-  {k:'boe',l:'Original BOE (Into Bond)',t:'ref',r:'boes',req:1,flt:x=>x.status==='Final'&&x.boeType!=='Home Consumption'},
+  {k:'boe',l:'Original BOE (Into Bond)',t:'ref',r:'boes',req:1,flt:x=>x.status==='Final'&&x.boeType==='Into Bond (Warehousing)'},
   {k:'wh',l:'Bonded Warehouse',t:'ref',r:'warehouses',req:1},
   {k:'challan',l:'Duty Payment Challan / Ex-Bond No.',req:1},{k:'dutyDate',l:'Duty Paid On',t:'date'},{k:'remarks',l:'Remarks'}],
   lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'batch',l:'Batch / Lot No.',req:1},{k:'qty',l:'Qty cleared',t:'num',req:1},{k:'duty',l:'Duty paid ₹',t:'num'}],
   cols:['no','date','boe','wh','challan','status']},
  boes:{title:'Bill of Entry (Import)',one:'Bill of Entry',key:'no',pre:'BOE',txn:1,mod:'exim',edit:['Draft'],
   summaryTitle:'Duty & landed cost',summary:d=>boeSummaryHTML(d),beforeSave:d=>boeStamp(d),
-  linesTitle:'Imported items',linesHint:'Rate is in the invoice currency. Duty % entered above is copied to every item — change it on any item that has a different rate; the item’s own % is used in the calculation. Landed cost per unit is what the GRN takes as its rate.',fields:[
+  linesTitle:'Imported items',linesHint:'Rate is in the invoice currency. Duty % entered above is copied to every item — change it on any item that has a different rate; the item’s own % is used in the calculation. Landed cost per unit is what the GRN takes as its rate. For an Into Bond BOE the duty and IGST are not in it: they are paid at ex-bond clearance.',fields:[
   {k:'no',l:'Entry No.',t:'ro'},{k:'boeNo',l:'BOE No. (Customs)',req:1},{k:'boeDate',l:'BOE Date',t:'date',req:1,def:today},{k:'foc',l:'FOC (free of cost: no stock value)',t:'bool',def:false},
   {k:'boeType',l:'BOE Type',t:'sel',o:['Home Consumption','Into Bond (Warehousing)','Ex-Bond'],def:'Home Consumption'},
   {k:'port',l:'Port of Import'},{k:'portCode',l:'Port Code'},{k:'mode',l:'Mode',t:'sel',o:['Sea','Air','Land'],def:'Sea'},{k:'coo',l:'Country of Origin'},{k:'cbName',l:'Customs Broker (CHA)'},

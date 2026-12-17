@@ -9,7 +9,7 @@ const TXN_REG={
  reg_mtn:{title:'Material Transfer Register',file:'material_transfer_register',types:['Transfer Out','Transfer In'],desc:'Stock transferred between warehouses (MTN): out from the source and in to the destination.'},
  reg_prod:{title:'Production Register',file:'production_register',types:['Production Consumption','Production Receipt','Production Receipt (QC hold)'],desc:'Raw material consumed and finished goods received against production orders.'},
  reg_dn:{title:'Dispatch Register',file:'dispatch_register',types:['Dispatch'],desc:'Stock dispatched against dispatch notes.'},
- reg_exb:{title:'Ex-Bond Clearance Register',file:'exbond_clearance_register',types:['Ex-Bond Clearance'],desc:'Stock cleared from bond against ex-bond clearance entries.'},
+ reg_exb:{title:'Ex-Bond Clearance Register',file:'exbond_clearance_register',types:['Ex-Bond Clearance','Ex-Bond Duty'],desc:'Stock cleared from bond against ex-bond clearance entries.'},
  reg_pick:{title:'Pallet Pick to WIP Register',file:'pallet_pick_register',types:['Pallet Pick to WIP','Pallet Return to Store'],desc:'Pallets picked from store to WIP and pallets returned from WIP to store.'},
  reg_sj:{title:'Stock Journal Register',file:'stock_journal_register',types:['Opening Stock','Stock Adjustment','Physical Count','Scrap Write-off'],desc:'Opening stock, stock adjustments, physical count and scrap write-off.'},
 };

@@ -81,9 +81,9 @@ const ACT={
    for(const [k,q] of Object.entries(need)){const [it,w,b,sp]=k.split('|');if(!isStocked(it))continue;const have=batchBal(it,w).filter(x=>(!b||x.batch===b)&&(!sp||x.sup===sp)).reduce((t,x)=>t+x.qty,0);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}${sp?' (this supplier)':''}: only ${q3(have)} in ${w}, this issue needs ${q3(q)}.`)}
    for(const l of d.lines)if(n(l.qty)>0&&allocTo(m.lines,l.item,n(l.qty),'issued')>1e-6)fail(`${l.item}: issuing more than requested on ${mr.no}.`);
    let k=0,val=0;const done=[];
-   for(const l of d.lines.filter(l=>n(l.qty)>0)){const rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,W(l),n(l.qty),String(l.batch||'').trim(),l.sup||'');
-    await addLedger(al.map(a=>({id:'MIN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Material Issue',ref:d.no,item:l.item,wh:W(l),qty:-a.qty,rate,party:deptName(d.dept),batch:a.batch,sup:a.sup,exp:a.exp})));
-    val+=n(l.qty)*rate;done.push({item:l.item,qty:n(l.qty)});l.sup=oneSup(al);const bs=al.filter(a=>a.batch);if(bs.length)l.batch=bs.map(a=>bs.length>1?`${a.batch}×${q3(a.qty)}`:a.batch).join(', ')}
+   for(const l of d.lines.filter(l=>n(l.qty)>0)){const al=alloc(l.item,W(l),n(l.qty),String(l.batch||'').trim(),l.sup||'');al.forEach(a=>a.rate=+issueRate(l.item,a.batch).toFixed(4));
+    await addLedger(al.map(a=>({id:'MIN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Material Issue',ref:d.no,item:l.item,wh:W(l),qty:-a.qty,rate:a.rate,party:deptName(d.dept),batch:a.batch,sup:a.sup,exp:a.exp})));
+    val+=al.reduce((t,a)=>t+a.qty*a.rate,0);done.push({item:l.item,qty:n(l.qty)});l.sup=oneSup(al);const bs=al.filter(a=>a.batch);if(bs.length)l.batch=bs.map(a=>bs.length>1?`${a.batch}×${q3(a.qty)}`:a.batch).join(', ')}
    m.status=m.lines.every(x=>n(x.issued)>=n(x.qty)-1e-6)?'Issued':'Partially Issued';m.log=[...(m.log||[]),{at:Date.now(),by:me.id||'',act:`Issued on ${d.no}`}];await put('mrs',sid(m.no),m);
    if(m.mo){const mo=get('prods',m.mo);if(mo&&['Released','In Progress'].includes(mo.status)){const o=clone(mo);o.issuedValue=+(n(o.issuedValue)+val).toFixed(2);const iss=o.issued||[];
     for(const x of done){const e=iss.find(y=>y.item===x.item);if(e)e.qty=+(n(e.qty)+x.qty).toFixed(3);else iss.push({item:x.item,qty:x.qty})}o.issued=iss;if(o.status==='Released')o.status='In Progress';
@@ -93,7 +93,7 @@ const ACT={
    if(d.min){const mi=get('mins',d.min);if(mi){const got={};for(const l of mi.lines||[])got[l.item]=(got[l.item]||0)+n(l.qty);const back={};for(const l of d.lines)back[l.item]=(back[l.item]||0)+n(l.qty);
     for(const [it,q] of Object.entries(back))if(q>(got[it]||0)+1e-6)fail(`${it}: returning ${q3(q)} but only ${q3(got[it]||0)} was issued on ${mi.no}.`)}}
    let k=0;for(const [i,l] of d.lines.entries()){const q=n(l.qty);if(q<=0)continue;if(isTracked(l.item)&&!String(l.batch||'').trim())l.batch=`${d.no}-${i+1}`;
-    await addLedger([{id:'MRN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Material Return',ref:d.no,item:l.item,wh:d.wh,qty:q,rate:+avgCost(l.item).toFixed(4),party:deptName(d.dept),batch:String(l.batch||'').trim(),sup:l.sup||'',exp:''}])}
+    await addLedger([{id:'MRN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Material Return',ref:d.no,item:l.item,wh:d.wh,qty:q,rate:+issueRate(l.item,String(l.batch||'').trim()).toFixed(4),party:deptName(d.dept),batch:String(l.batch||'').trim(),sup:l.sup||'',exp:''}])}
    d.status='Posted'}},
  items:{mkbom:d=>{const b=bomOf(d.code);if(b)openRec('boms',sid(b.code));else openNew('boms',{item:d.code});return 'nav'}},
  pos:{approve:async d=>{if(!d.lines?.length)fail('Add at least one line before approving.');const lim=n(company.poLimit);if(lim>0&&docTotal(d)>lim&&!isAdmin()&&!flowOn('pos'))fail(`This PO is above the approval limit of ${inr(lim)}. An Admin must approve it.`);await prOrdered(d);d.status='Approved';d.approvedBy=me.id},
@@ -192,9 +192,9 @@ const ACT={
   const x=clone(m);let k=0;const lines=d.lines.filter(l=>n(l.qty)>0);if(!lines.length)fail('Enter a transfer qty on at least one line.');
   for(const l of lines){const left=x.lines.filter(y=>y.item===l.item).reduce((t,y)=>t+n(y.qty)-n(y.moved),0);if(n(l.qty)>left+1e-6)fail(`${l.item}: only ${q3(left)} pending on ${m.no}.`);
    if(isStocked(l.item)){const have=String(l.batch||'').trim()?batchQty(l.item,FW(l),cleanBatch(l.batch)):onHand(l.item,FW(l));if(have<n(l.qty)-1e-6)fail(`${l.item}: only ${q3(have)} in ${FW(l)}.`)}}
-  for(const l of lines){const q=n(l.qty),rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,FW(l),q,cleanBatch(l.batch),l.sup||'');const dt=d.postDate||d.date;
-   await addLedger(al.flatMap(a=>[{id:'MTNO-'+d.no+'-'+k,date:dt,type:'Transfer Out',ref:d.no,item:l.item,wh:FW(l),qty:-a.qty,rate,party:d.toWh,batch:a.batch,sup:a.sup,exp:a.exp},
-    {id:'MTNI-'+d.no+'-'+(k++),date:dt,type:'Transfer In',ref:d.no,item:l.item,wh:d.toWh,qty:a.qty,rate,party:FW(l),batch:a.batch,sup:a.sup,exp:a.exp}]));
+  for(const l of lines){const q=n(l.qty),al=alloc(l.item,FW(l),q,cleanBatch(l.batch),l.sup||'');al.forEach(a=>a.rate=+issueRate(l.item,a.batch).toFixed(4));const dt=d.postDate||d.date;
+   await addLedger(al.flatMap(a=>[{id:'MTNO-'+d.no+'-'+k,date:dt,type:'Transfer Out',ref:d.no,item:l.item,wh:FW(l),qty:-a.qty,rate:a.rate,party:d.toWh,batch:a.batch,sup:a.sup,exp:a.exp},
+    {id:'MTNI-'+d.no+'-'+(k++),date:dt,type:'Transfer In',ref:d.no,item:l.item,wh:d.toWh,qty:a.qty,rate:a.rate,party:FW(l),batch:a.batch,sup:a.sup,exp:a.exp}]));
    l.sup=oneSup(al);const bs=al.filter(a=>a.batch);if(bs.length&&!String(l.batch||'').trim())l.batch=bs.map(a=>`${a.batch}×${q3(a.qty)}`).join(', ');
    let left=q;for(const y of x.lines.filter(y=>y.item===l.item)){const t=Math.min(left,n(y.qty)-n(y.moved));if(t>0){y.moved=+(n(y.moved)+t).toFixed(3);left-=t}}}
   x.status=x.lines.every(y=>n(y.moved)>=n(y.qty)-1e-6)?'Transferred':'Partially Transferred';await put('mtrs',sid(x.no),x);d.status='Posted'}},
@@ -208,8 +208,8 @@ const ACT={
   resched:d=>{d.ops=scheduleOps(d,Date.now())},
   issue:async d=>{const req=bomReq(d),sh=req.filter(r=>isStocked(r.item)&&onHand(r.item,d.rmWh)<r.qty-1e-6);
    if(sh.length)fail('Not enough stock in '+d.rmWh+': '+sh.map(r=>`${r.item} short ${q3(r.qty-onHand(r.item,d.rmWh))}`).join(', ')+'. Raise a material transfer request and transfer the material to '+d.rmWh+' first.');
-   let k=0,val=0;for(const r of req){const rate=+avgCost(r.item).toFixed(4);const al=alloc(r.item,d.rmWh,r.qty,d.batchPick?.[r.item]||'');
-    await addLedger(al.map(a=>({id:'MOI-'+d.no+'-'+(k++),date:postDt(d),type:'Production Consumption',ref:d.no,item:r.item,wh:d.rmWh,qty:-a.qty,rate,party:'',batch:a.batch,sup:a.sup,exp:a.exp})));val+=r.qty*rate;r.batches=al.filter(a=>a.batch).map(a=>`${a.batch}×${q3(a.qty)}`).join(', ')}
+   let k=0,val=0;for(const r of req){const al=alloc(r.item,d.rmWh,r.qty,d.batchPick?.[r.item]||'');al.forEach(a=>a.rate=+issueRate(r.item,a.batch).toFixed(4));
+    await addLedger(al.map(a=>({id:'MOI-'+d.no+'-'+(k++),date:postDt(d),type:'Production Consumption',ref:d.no,item:r.item,wh:d.rmWh,qty:-a.qty,rate:a.rate,party:'',batch:a.batch,sup:a.sup,exp:a.exp})));val+=al.reduce((t,a)=>t+a.qty*a.rate,0);r.batches=al.filter(a=>a.batch).map(a=>`${a.batch}×${q3(a.qty)}`).join(', ')}
    d.issued=req;d.issuedValue=+val.toFixed(2);d.status='In Progress'},
   finish:async d=>{const g=n(d.goodQty);if(g<=0)fail('Enter the good quantity produced, then click “Report as finished”.');
    // unit cost = materials consumed + routing conversion (machine-hour rates, consumables) for every wafer processed
@@ -227,8 +227,8 @@ const ACT={
   for(const [k,q] of Object.entries(need)){const [it,b]=k.split('|');if(!isStocked(it))continue;const have=b?batchQty(it,d.wh,b):onHand(it,d.wh);if(have<q-1e-6)fail(`${it}${b?' batch '+b:''}: only ${q3(have)} in ${d.wh}, dispatch needs ${q3(q)}.`)}
   for(const l of d.lines){let left=n(l.qty);for(const sl of s.lines.filter(x=>x.item===l.item)){const t=Math.min(left,n(sl.qty)-n(sl.disp));if(t>0){sl.disp=+(n(sl.disp)+t).toFixed(3);left-=t}}if(left>1e-6)fail(`${l.item}: dispatching more than pending on ${so.no}.`)}
   if(!Object.keys(need).length)fail('Enter a dispatch quantity on at least one line.');
-  let k=0;for(const l of d.lines.filter(l=>n(l.qty)>0)){const rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,d.wh,n(l.qty),String(l.batch||'').trim());
-   await addLedger(al.map(a=>({id:'DN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Dispatch',ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate,party:d.customer,batch:a.batch,sup:a.sup,exp:a.exp})));
+  let k=0;for(const l of d.lines.filter(l=>n(l.qty)>0)){const al=alloc(l.item,d.wh,n(l.qty),String(l.batch||'').trim());al.forEach(a=>a.rate=+issueRate(l.item,a.batch).toFixed(4));
+   await addLedger(al.map(a=>({id:'DN-'+d.no+'-'+(k++),date:d.postDate||d.date,type:'Dispatch',ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate:a.rate,party:d.customer,batch:a.batch,sup:a.sup,exp:a.exp})));
    const bs=al.filter(a=>a.batch);if(bs.length)l.batch=bs.map(a=>bs.length>1?`${a.batch}×${q3(a.qty)}`:a.batch).join(', ')}
   s.status=s.lines.every(x=>n(x.disp)>=n(x.qty)-1e-6)?'Dispatched':'Partially Dispatched';await put('sos',sid(s.no),s);d.status='Posted'},
   mkgp:d=>{const c=get('customers',d.customer);openNew('gatepasses',{type:GP_TYPES[2],partyType:'Party',party:c?.name||d.customer,partyAddr:c?.shipAddress||c?.address||'',partyGstin:c?.gstin||'',refDoc:d.no,vehicle:d.vehicle||'',purpose:'Sales Dispatch',
@@ -240,7 +240,7 @@ const ACT={
    if(!q){if(!l.item)continue;const b=String(l.batch||'').trim();if(!b||!l.exp)fail(`${l.item}: to update expiry enter the batch and the new expiry (qty 0).`);await batchExpiryPropagate(l.item,b,l.supplier||'',l.exp);continue}
    if(q>0){if(isTracked(l.item)&&!String(l.batch||'').trim())l.batch=`${d.no}-${i+1}`;if(!l.exp&&l.batch)l.exp=expFor(l.item,d.date);
     await addLedger([{id:'SJ-'+d.no+'-'+(k++),date:d.postDate||d.date,type:d.reason,ref:d.no,item:l.item,wh:d.wh,qty:q,rate:n(l.rate)||n(get('items',l.item)?.stdCost),party:l.supplier||'',sup:l.supplier||'',batch:String(l.batch||'').trim(),exp:l.exp||''}])}
-   else{const rate=+avgCost(l.item).toFixed(4),al=alloc(l.item,d.wh,-q,String(l.batch||'').trim(),l.supplier||'');await addLedger(al.map(a=>({id:'SJ-'+d.no+'-'+(k++),date:d.postDate||d.date,type:d.reason,ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate,party:a.sup||'',batch:a.batch,sup:a.sup,exp:a.exp})))}}
+   else{const al=alloc(l.item,d.wh,-q,String(l.batch||'').trim(),l.supplier||'');al.forEach(a=>a.rate=+issueRate(l.item,a.batch).toFixed(4));await addLedger(al.map(a=>({id:'SJ-'+d.no+'-'+(k++),date:d.postDate||d.date,type:d.reason,ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate:a.rate,party:a.sup||'',batch:a.batch,sup:a.sup,exp:a.exp})))}}
   d.status='Posted';d.approvedBy=me.id}},
  sinv:{post:async d=>{const dn=get('dispatches',d.dn);if(!dn)fail('Dispatch note not found.');if(dn.invoiced&&dn.invoiced!==d.no)fail(`${dn.no} is already billed on ${dn.invoiced}.`);
    if(!company.state)fail('Set your company’s state in Company Setup before posting invoices.');if(!d.lines?.length)fail('Invoice has no lines.');
@@ -410,18 +410,24 @@ const _wfFor0=wfFor;
 wfFor=function(v,d){const l=_wfFor0(v,d);return TXPRINT[v]&&d.no?[...l,['txprint','Print '+(TXPRINT[v].split(' (')[0].toLowerCase()),'v']]:l};
 
 /* ---------- ex-bond clearance: duty paid on bonded stock → stock leaves the bond, duty is recorded against the original BOE ---------- */
+// Duty per unit that the BOE charges for an item (customs, plus IGST and cess when they are not claimed as credit)
+function boeDutyPerUnit(b,item){const c=boeCalc(b),R=c.rows.filter(r=>r.item===item);const q=R.reduce((t,r)=>t+r.qty,0);const duty=R.reduce((t,r)=>t+r.customs+(c.itc?0:r.igst+r.cess),0);return q?duty/q:0}
 ACT.exbonds={post:async d=>{
  const b=get('boes',d.boe);if(!b)fail('Select the original Bill of Entry.');if(b.status!=='Final')fail(`${b.boeNo} is not final yet.`);
- if(b.boeType==='Home Consumption')fail(`${b.boeNo} is a home-consumption BOE (duty already paid), so there is no ex-bond clearance for it.`);
+ if(b.boeType!=='Into Bond (Warehousing)')fail(`${b.boeNo} is not an Into Bond BOE, so there is no ex-bond clearance for it.`);
  if(!d.wh)fail('Select the bonded warehouse.');
  const lines=(d.lines||[]).filter(l=>l.item);if(!lines.length)fail('Add at least one item.');
  const need={};
- for(const l of lines){const q=n(l.qty),bt=String(l.batch||'').trim();if(q<=0)fail(`${l.item}: qty cleared must be more than 0.`);if(!bt)fail(`${l.item}: enter the batch.`);
+ for(const l of lines){const q=n(l.qty),bt=String(l.batch||'').trim();if(q<=0)fail(`${l.item}: qty cleared must be more than 0.`);if(!bt)fail(`${l.item}: enter the batch.`);if(!isTracked(l.item))fail(`${l.item}: duty can be added to cost only for batch-tracked items.`);if(n(l.duty)<0)fail(`${l.item}: duty paid cannot be negative.`);
   if(!(b.lines||[]).some(x=>x.item===l.item))fail(`${l.item} is not an item of ${b.boeNo}.`);
   const k=l.item+'|'+bt;need[k]=(need[k]||0)+q}
  for(const [k,q] of Object.entries(need)){const [it,bt]=k.split('|');if(!isStocked(it))continue;const have=batchQty(it,d.wh,bt,'');if(have<q-1e-6)fail(`${it} batch ${bt}: only ${q3(have)} in ${d.wh}, cannot clear ${q3(q)}.`)}
  let k=0;for(const l of lines){const q=n(l.qty),bt=String(l.batch||'').trim(),al=alloc(l.item,d.wh,q,bt,'');
-  await addLedger(al.map(a=>({id:'EXB-'+d.no+'-'+(k++),date:d.dutyDate||d.date,type:'Ex-Bond Clearance',ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate:avgCost(l.item),party:a.sup||'',batch:a.batch,sup:a.sup,exp:a.exp})))}
+  // Ind AS 2: the duty paid on the cleared qty is added to the cost of that qty before it leaves the bond. The batch's own average is unchanged.
+  const dutyAll=n(l.duty)>0?n(l.duty):boeDutyPerUnit(b,l.item)*q;
+  for(const a of al){const r=batchRate(l.item,a.batch),dAmt=+(dutyAll*a.qty/q).toFixed(2),dPU=a.qty?dAmt/a.qty:0;
+   await put('ledger',sid('EXBD-'+d.no+'-'+k),{item:l.item,wh:d.wh,date:d.dutyDate||d.date,type:'Ex-Bond Duty',ref:d.no,party:a.sup||'',sup:a.sup||'',batch:a.batch||'',exp:a.exp||'',qty:0,rate:0,value:dAmt,ts:Date.now(),by:me.id||''});
+   await addLedger([{id:'EXB-'+d.no+'-'+(k++),date:d.dutyDate||d.date,type:'Ex-Bond Clearance',ref:d.no,item:l.item,wh:d.wh,qty:-a.qty,rate:+(r+dPU).toFixed(4),party:a.sup||'',batch:a.batch,sup:a.sup,exp:a.exp}])}}
  d.status='Posted';d.approvedBy=me.id}};
 
 /* ---------- Ex-Bond Register: batch-wise tracking of every BOE (into bond) ---------- */

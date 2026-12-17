@@ -2,8 +2,8 @@
 const byCode=(a,b)=>String(a.item).localeCompare(String(b.item),undefined,{numeric:true});
 const itemNm=c=>get('items',c)?.name||'';
 function whLbl(c){return c?esc(whName(c)||c):'—'}
-function stockRows(){const m={};for(const l of list('ledger')){const k=l.item+'|'+l.wh;(m[k]??={item:l.item,wh:l.wh,qty:0}).qty+=n(l.qty)}
- return Object.values(m).filter(r=>Math.abs(r.qty)>1e-9).map(r=>{const it=get('items',r.item)||{},rate=avgCost(r.item);return {...r,name:it.name||'',type:it.type||'',uom:it.uom||'',rate,value:r.qty*rate,low:n(it.reorder)>0&&onHand(r.item)<n(it.reorder)}})
+function stockRows(){const m={};for(const l of list('ledger')){const k=l.item+'|'+l.wh;const r0=(m[k]??={item:l.item,wh:l.wh,qty:0,v:0});r0.qty+=n(l.qty);r0.v+=n(l.value)}
+ return Object.values(m).filter(r=>Math.abs(r.qty)>1e-9).map(r=>{const it=get('items',r.item)||{},tr=isTracked(r.item),rate=tr?(Math.abs(r.qty)>1e-9?r.v/r.qty:0):avgCost(r.item);return {...r,name:it.name||'',type:it.type||'',uom:it.uom||'',rate,value:tr?r.v:r.qty*rate,low:n(it.reorder)>0&&onHand(r.item)<n(it.reorder)}})
  .sort((a,b)=>byCode(a,b)||a.wh.localeCompare(b.wh))}
 const fsel=()=>Array.isArray(st.filt)?st.filt:(st.filt?[st.filt]:[]);
 const inF=c=>{const f=fsel();return !f.length||f.includes(c)};
@@ -20,11 +20,11 @@ const whName=c=>list('warehouses').find(w=>w.code===c)?.name||'';
 const storeCell=c=>c?`<span class="code">${esc(c)}</span>${whName(c)?` <span class="muted">${esc(whName(c))}</span>`:''}`:'<span class="muted">—</span>';
 function stockRepRows(month,wh){const start=month+'-01',[y,mo]=month.split('-').map(Number),next=new Date(Date.UTC(y,mo,1)).toISOString().slice(0,10),m={},avg={};
  for(const l of list('ledger')){if(!inF(l.wh))continue;const d=String(l.date||''),q=n(l.qty);if(d>=next)continue;
-  const r=(m[l.item+'|'+(l.sup||'')+'|'+(l.wh||'')]??={item:l.item,sup:l.sup||'',wh:l.wh||'',open:0,inw:0,out:0});if(d<start)r.open+=q;else if(q>0)r.inw+=q;else r.out-=q}
+  const r=(m[l.item+'|'+(l.sup||'')+'|'+(l.wh||'')]??={item:l.item,sup:l.sup||'',wh:l.wh||'',open:0,inw:0,out:0,vt:0});r.vt+=n(l.value);if(d<start)r.open+=q;else if(q>0)r.inw+=q;else r.out-=q}
  // average cost as at the end of the chosen month (all receipts up to then, any warehouse)
  for(const l of list('ledger'))if(n(l.qty)>0&&String(l.date||'')<next&&!INTERNAL_MOVES.has(l.type)){const x=(avg[l.item]??={q:0,v:0});x.q+=n(l.qty);x.v+=n(l.qty)*n(l.rate)}
- return Object.values(m).map(r=>{const it=get('items',r.item)||{},bal=r.open+r.inw-r.out,rate=avg[r.item]?.q?avg[r.item].v/avg[r.item].q:avgCost(r.item);
-  return {...r,bal,type:it.type||'',group:it.group||'',name:it.name||'',supName:supName(r.sup),uom:it.uom||'',rate,value:bal*rate}})
+ return Object.values(m).map(r=>{const it=get('items',r.item)||{},bal=r.open+r.inw-r.out,rate=isTracked(r.item)?(Math.abs(bal)>1e-9?r.vt/bal:0):(avg[r.item]?.q?avg[r.item].v/avg[r.item].q:avgCost(r.item));
+  return {...r,bal,type:it.type||'',group:it.group||'',name:it.name||'',supName:supName(r.sup),uom:it.uom||'',rate,value:isTracked(r.item)?r.vt:bal*rate}})
   .filter(r=>[r.open,r.inw,r.out,r.bal].some(x=>Math.abs(x)>1e-9))
   .sort((a,b)=>byCode(a,b)||a.wh.localeCompare(b.wh)||a.supName.localeCompare(b.supName))}
 function stockHTML(){st.month=st.month||curMonth();const pm=(()=>{const [y,m]=st.month.split('-').map(Number);return monthName(new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7))})(),cm=monthName(st.month);
@@ -39,7 +39,7 @@ function batchRows(){const m={},t=Date.parse(today()+'T00:00');for(const l of li
   if(!r.sup&&!r.sup0&&n(l.qty)>0&&get('suppliers',l.party))r.sup0=l.party;   // older entries: supplier from the receipt
   if(n(l.qty)>0){if(!r.first||l.date<r.first)r.first=l.date;if(l.exp&&(!r.exp||l.exp<r.exp))r.exp=l.exp}}
  return Object.values(m).filter(r=>r.qty>1e-9).map(r=>{const it=get('items',r.item)||{},age=r.first?Math.max(0,Math.round((t-Date.parse(r.first+'T00:00'))/DAYMS)):0,ed=r.exp?Math.round((Date.parse(r.exp+'T00:00')-t)/DAYMS):null;
-  const sp=r.sup||r.sup0||'';return {...r,supplier:sp,supName:supName(sp),name:it.name||'',uom:it.uom||'',age,bucket:BUCKETS.find(b=>age<=b[0])[1],ed,value:r.qty*avgCost(r.item)}}).sort((a,b)=>byCode(a,b)||a.wh.localeCompare(b.wh)||String(a.batch).localeCompare(String(b.batch))||String(a.exp).localeCompare(String(b.exp)))}
+  const sp=r.sup||r.sup0||'';return {...r,supplier:sp,supName:supName(sp),name:it.name||'',uom:it.uom||'',age,bucket:BUCKETS.find(b=>age<=b[0])[1],ed,value:r.qty*issueRate(r.item,r.batch)}}).sort((a,b)=>byCode(a,b)||a.wh.localeCompare(b.wh)||String(a.batch).localeCompare(String(b.batch))||String(a.exp).localeCompare(String(b.exp)))}
 // Shelf life & expiry: every batch on hand, with its expiry (from the receipt) and days left
 const EXP_BUCKETS=['Expired','Within 30 days','31–90 days','More than 90 days','No expiry set'];
 function expStatus(x){return !x.exp?'No expiry set':x.ed<0?'Expired':x.ed<=30?'Within 30 days':x.ed<=90?'31–90 days':'More than 90 days'}
