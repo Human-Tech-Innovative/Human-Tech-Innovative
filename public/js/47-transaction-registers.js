@@ -49,8 +49,9 @@ function txnHTML(){const R=TXN_REG[st.view],s=txnSt();
  <p class="hint">${esc(R.desc)} Filters combine: date range, item, supplier and warehouse. Export Excel or Export PDF gives the register as currently filtered.</p>
  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Document</th><th>Type</th><th>Item</th><th>Batch / Lot</th><th>Supplier</th><th>Warehouse</th><th>Party / To</th><th class="num">In Qty</th><th class="num">Out Qty</th><th class="num">Rate (₹)</th><th class="num">Value (₹)</th></tr></thead><tbody id="rrows"></tbody><tfoot id="rfoot"></tfoot></table></div>`}
 
+function txnType(l){return (l.type||'')+(l.foc?' (FOC)':'')}
 function txnFill(el,wait){const rows=txnRows();
- el.innerHTML=rows.length?rows.map(l=>{const q=n(l.qty);return `<tr><td>${fmtD(l.date)}</td><td>${esc(l.ref||'')}</td><td>${esc(l.type||'')}</td><td>${esc(itemNm(l.item)||l.item||'')}<div class="muted" style="font-size:11px">${esc(l.item||'')}</div></td><td>${esc(l.batch||'')}</td><td>${esc(supName(l.sup)||'')}</td><td>${whLbl(l.wh)}</td><td>${esc(supName(l.party)||whName(l.party)||l.party||'')}</td><td class="num">${q>0?txnNf(q,3):''}</td><td class="num">${q<0?txnNf(-q,3):''}</td><td class="num">${txnNf(l.rate)}</td><td class="num">${txnNf(l.value)}</td></tr>`}).join('')
+ el.innerHTML=rows.length?rows.map(l=>{const q=n(l.qty);return `<tr><td>${fmtD(l.date)}</td><td>${esc(l.ref||'')}</td><td>${esc(txnType(l))}</td><td>${esc(itemNm(l.item)||l.item||'')}<div class="muted" style="font-size:11px">${esc(l.item||'')}</div></td><td>${esc(l.batch||'')}</td><td>${esc(supName(l.sup)||'')}</td><td>${whLbl(l.wh)}</td><td>${esc(supName(l.party)||whName(l.party)||l.party||'')}</td><td class="num">${q>0?txnNf(q,3):''}</td><td class="num">${q<0?txnNf(-q,3):''}</td><td class="num">${txnNf(l.rate)}</td><td class="num">${txnNf(l.value)}</td></tr>`}).join('')
   :`<tr><td colspan="12" class="muted">${wait?'No transactions match these filters.':'Loading…'}</td></tr>`;
  const tin=rows.reduce((t,l)=>t+Math.max(0,n(l.qty)),0),tout=rows.reduce((t,l)=>t+Math.max(0,-n(l.qty)),0),tval=rows.reduce((t,l)=>t+n(l.value),0);
  const f=$('#rfoot');if(f)f.innerHTML=`<tr><th colspan="8">Total · ${rows.length} entries</th><th class="num">${txnNf(tin,3)}</th><th class="num">${txnNf(tout,3)}</th><th></th><th class="num">${txnNf(tval)}</th></tr>`}
@@ -58,7 +59,7 @@ function txnFill(el,wait){const rows=txnRows();
 function txnExport(){const R=TXN_REG[st.view],s=txnSt(),rows=txnRows();
  const tag=(s.from||s.to)?'_'+(s.from||'start')+'_to_'+(s.to||'latest'):'';
  exportAoa(R.file+tag,['Date','Document','Type','Item Code','Item Name','Batch / Lot','Supplier','Warehouse','Party / To','In Qty','Out Qty','Rate (₹)','Value (₹)'],
-  rows.map(l=>{const q=n(l.qty);return [l.date||'',l.ref||'',l.type||'',l.item||'',itemNm(l.item),l.batch||'',supName(l.sup)||'',whName(l.wh)||l.wh||'',supName(l.party)||whName(l.party)||l.party||'',q>0?+q.toFixed(3):'',q<0?+(-q).toFixed(3):'',+n(l.rate).toFixed(2),+n(l.value).toFixed(2)]}))}
+  rows.map(l=>{const q=n(l.qty);return [l.date||'',l.ref||'',txnType(l),l.item||'',itemNm(l.item),l.batch||'',supName(l.sup)||'',whName(l.wh)||l.wh||'',supName(l.party)||whName(l.party)||l.party||'',q>0?+q.toFixed(3):'',q<0?+(-q).toFixed(3):'',+n(l.rate).toFixed(2),+n(l.value).toFixed(2)]}))}
 
 // Filter events: date inputs and multi-select checkboxes update the state of the open register.
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset?.txnms,d=t.dataset?.txnd;if(!TXN_REG[st.view]||(!k&&!d))return;const s=txnSt();

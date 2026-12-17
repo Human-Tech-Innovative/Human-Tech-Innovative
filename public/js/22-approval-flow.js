@@ -110,6 +110,8 @@ const ACT={
   if(direct){if(!get('suppliers',d.supplier))fail('Select the supplier.');for(const l of d.lines)if(n(l.qty)>0&&!(n(l.rate)>0))fail(`${l.item}: enter the rate.`)}
   else{po=get('pos',d.po);if(!po)fail('Purchase order not found.');if(!['Approved','Partially Received'].includes(po.status))fail(`${po.no} is ${po.status}; only approved POs can be received.`)}
   const p=po?clone(po):null;
+  // FOC: goods free of cost. Quantity still moves stock and PO/BOE balances; the value is zero, so stock valuation is unchanged.
+  const foc=!!(po?.foc||(d.boe&&get('boes',d.boe)?.foc));d.foc=foc;if(foc)for(const l of d.lines)l.rate=0;
   if(d.lines.some(l=>n(l.qty)>0&&isQC(l.item)))qcHoldWh();
   for(const l of d.lines){const q=n(l.qty);if(q<=0)continue;
    if(isQC(l.item)){l.accepted='';l.rejected='';l.qc='Pending'}
@@ -129,11 +131,11 @@ const ACT={
   if(new Set(d.lpns.map(x=>x.lpn)).size!==d.lpns.length)fail('Two LPNs have the same number.');
   for(const x of d.lpns){const p=get('pallets',x.lpn);if(p&&p.grn!==d.no)fail(`LPN ${x.lpn} is already used on ${p.grn}.`)}
   const rejWh=list('warehouses').find(w=>w.type==='Rejected / Scrap')?.code;
-  await addLedger(d.lines.filter(l=>n(l.accepted)>0).map((l,i)=>({id:'GRN-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN',ref:d.no,item:l.item,wh:d.wh,qty:n(l.accepted),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||'',exp:l.exp||''})));
-  if(rejWh)await addLedger(d.lines.filter(l=>n(l.rejected)>0).map((l,i)=>({id:'GRNR-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN Rejected',ref:d.no,item:l.item,wh:rejWh,qty:n(l.rejected),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||''})));
+  await addLedger(d.lines.filter(l=>n(l.accepted)>0).map((l,i)=>({id:'GRN-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN',foc:!!d.foc,ref:d.no,item:l.item,wh:d.wh,qty:n(l.accepted),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||'',exp:l.exp||''})));
+  if(rejWh)await addLedger(d.lines.filter(l=>n(l.rejected)>0).map((l,i)=>({id:'GRNR-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN Rejected',foc:!!d.foc,ref:d.no,item:l.item,wh:rejWh,qty:n(l.rejected),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||''})));
   const qcl=d.lines.filter(l=>l.qc==='Pending'&&n(l.qty)>0);
   if(qcl.length){const hold=qcHoldWh();
-   await addLedger(qcl.map((l,i)=>({id:'GRNQ-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN (QC hold)',ref:d.no,item:l.item,wh:hold,qty:n(l.qty),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||'',exp:l.exp||''})));
+   await addLedger(qcl.map((l,i)=>({id:'GRNQ-'+d.no+'-'+i,date:d.postDate||d.date,type:'GRN (QC hold)',foc:!!d.foc,ref:d.no,item:l.item,wh:hold,qty:n(l.qty),rate:n(l.rate),party:d.supplier,sup:d.supplier,batch:l.batch||'',exp:l.exp||''})));
    const doneQ=new Set(list('qcs').filter(q=>q.ref===d.no&&q.source==='GRN'&&q.status==='Completed').flatMap(q=>(q.lines||[]).map(x=>x.item)));
    const pendL=qcl.filter(l=>!doneQ.has(l.item));
    if(pendL.length){await createQC({source:'GRN',ref:d.no,party:d.supplier,wh:d.wh,holdWh:hold,lines:pendL.map(l=>({item:l.item,batch:l.batch||'',exp:l.exp||'',sup:d.supplier,qty:n(l.qty),rate:n(l.rate),accepted:'',rejected:'',remarks:''}))});d.qcPending=true}else d.qcPending=false}

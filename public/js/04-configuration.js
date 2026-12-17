@@ -281,13 +281,14 @@ const ENT={
   total:1,cols:['no','date','dept','requestedBy','needBy','priority','status','total']},
  pos:{title:'Purchase Orders',one:'Purchase Order',key:'no',pre:'PO',txn:1,imp:1,mod:'purchase',edit:['Draft','Rejected'],fields:[
   {k:'no',l:'PO Number',t:'ro'},{k:'date',l:'Order Date',t:'date',req:1,def:today},{k:'supplier',l:'Supplier',t:'ref',r:'suppliers',req:1,flt:s=>s.active!==false},
-  {k:'delivDate',l:'Expected Delivery',t:'date'},{k:'pr',l:'Purchase Requisition',t:'ref',r:'prs',ro:1},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
+  {k:'delivDate',l:'Expected Delivery',t:'date'},{k:'pr',l:'Purchase Requisition',t:'ref',r:'prs',ro:1},{k:'foc',l:'FOC (free of cost: no stock value)',t:'bool',def:false},{k:'status',l:'Status',t:'ro',def:'Draft'},{k:'remarks',l:'Remarks',w:2}],
+  beforeSave:d=>{if(d.foc)for(const l of d.lines||[])l.rate=0},
   lines:[{k:'item',l:'Item',t:'ref',r:'items',req:1},{k:'qty',l:'Qty',t:'num',req:1},{k:'rate',l:'Rate (₹)',t:'num'},{k:'recv',l:'Received',t:'ro'}],
-  total:1,cols:['no','date','supplier','delivDate','status','total']},
+  total:1,cols:['no','date','supplier','delivDate','foc','status','total']},
  grns:{title:'Goods Receipt (GRN)',one:'Goods Receipt',key:'no',pre:'GRN',txn:1,mod:'stores',edit:['Draft','Rejected'],gst:1,
   // Against a PO: lines come from the PO's pending qty (remove the ones not received). Direct: pick supplier and add items yourself.
   noAdd:d=>d.against!=='Direct',delLine:1,fields:[
-  {k:'no',l:'GRN Number',t:'ro'},{k:'date',l:'Receipt Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},
+  {k:'no',l:'GRN Number',t:'ro'},{k:'foc',l:'FOC (no stock value)',t:'bool',ro:1,when:d=>!!d.foc},{k:'date',l:'Receipt Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},
   {k:'against',l:'GRN Against',t:'sel',o:GRN_AGAINST,req:1,def:GRN_AGAINST[0],dv:d=>d.po?GRN_AGAINST[0]:GRN_AGAINST[1],roIf:d=>!!d.no},
   {k:'po',l:'Purchase Order',t:'ref',r:'pos',req:1,when:d=>d.against!=='Direct',flt:p=>['Approved','Partially Received'].includes(p.status)},
   {k:'supplier',l:'Supplier',t:'ref',r:'suppliers',req:1,roIf:d=>d.against!=='Direct',flt:s=>s.active!==false},
@@ -312,7 +313,7 @@ const ENT={
  boes:{title:'Bill of Entry (Import)',one:'Bill of Entry',key:'no',pre:'BOE',txn:1,mod:'exim',edit:['Draft'],
   summaryTitle:'Duty & landed cost',summary:d=>boeSummaryHTML(d),beforeSave:d=>boeStamp(d),
   linesTitle:'Imported items',linesHint:'Rate is in the invoice currency. Duty % entered above is copied to every item — change it on any item that has a different rate; the item’s own % is used in the calculation. Landed cost per unit is what the GRN takes as its rate.',fields:[
-  {k:'no',l:'Entry No.',t:'ro'},{k:'boeNo',l:'BOE No. (Customs)',req:1},{k:'boeDate',l:'BOE Date',t:'date',req:1,def:today},
+  {k:'no',l:'Entry No.',t:'ro'},{k:'boeNo',l:'BOE No. (Customs)',req:1},{k:'boeDate',l:'BOE Date',t:'date',req:1,def:today},{k:'foc',l:'FOC (free of cost: no stock value)',t:'bool',def:false},
   {k:'boeType',l:'BOE Type',t:'sel',o:['Home Consumption','Into Bond (Warehousing)','Ex-Bond'],def:'Home Consumption'},
   {k:'port',l:'Port of Import'},{k:'portCode',l:'Port Code'},{k:'mode',l:'Mode',t:'sel',o:['Sea','Air','Land'],def:'Sea'},{k:'coo',l:'Country of Origin'},{k:'cbName',l:'Customs Broker (CHA)'},
   {k:'supplier',l:'Import Supplier',t:'ref',r:'suppliers',req:1,flt:x=>x.active!==false&&(x.stype==='Import'||x.state===IMPORT_ST)},
@@ -335,7 +336,7 @@ const ENT={
   lines:[{k:'inv',l:'Invoice No.'},{k:'item',l:'Item',t:'ref',r:'items',req:1,flt:i=>i.active!==false},{k:'uom',l:'Unit',calc:(d,l)=>get('items',l.item)?.uom||''},{k:'hsn',l:'HSN / CTH'},{k:'qty',l:'Qty',t:'num',req:1},{k:'rate',l:'Rate (FC)',t:'num',req:1},
    {k:'bcd',l:'BCD %',t:'num'},{k:'aidc',l:'AIDC %',t:'num'},{k:'sws',l:'SWS %',t:'num'},{k:'add',l:'ADD %',t:'num'},{k:'addPU',l:'ADD / unit (FC)',t:'num'},{k:'sgd',l:'SGD %',t:'num'},{k:'igst',l:'IGST %',t:'num'},{k:'cess',l:'Cess %',t:'num'},
    {k:'avShow',l:'Assessable (₹)',calc:(d,l)=>fmt(boeLine(d,l)?.av)},{k:'lrShow',l:'Landed ₹ / unit',calc:(d,l)=>fmt(boeLine(d,l)?.lrate,4)}],
-  cols:['no','boeNo','boeDate','supplier','cinv','currency','exRate','status']},
+  cols:['no','boeNo','boeDate','supplier','foc','cinv','currency','exRate','status']},
  prods:{title:'Production Orders',one:'Production Order',key:'no',pre:'MO',txn:1,mod:'production',edit:['Created','Rejected'],summaryTitle:'Production cost',summary:d=>moCostHTML(d),fields:[
   {k:'no',l:'Order Number',t:'ro'},{k:'date',l:'Start Date',t:'date',req:1,def:today},{k:'postDate',l:'Posting Date (blank = today)',t:'date',roIf:d=>!backOK()},
   {k:'item',l:'Item to Produce',t:'ref',r:'items',req:1,flt:i=>isFG(i.type)},{k:'bom',l:'BOM',t:'ref',r:'boms',req:1,flt:(x,d)=>!d.item||x.item===d.item},
