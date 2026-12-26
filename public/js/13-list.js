@@ -24,7 +24,7 @@ function cell(c,r,k){
 function rowsFor(v){const c=ENT[v],q=st.q.toLowerCase().trim();
  let r=list(v);if(c.own&&!hrAll(v)){const m=myEmp();r=r.filter(x=>x.emp===m||(m&&x.reviewer===m)||(x.appr&&x.status==='Pending Approval'&&canApproveNow(v,x))||(x.appr?.hist||[]).some(h=>h.by===me.id))}if(q)r=r.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
  return r.sort((a,b)=>c.txn?(String(b.date||'').localeCompare(String(a.date||''))||String(b[c.key]).localeCompare(String(a[c.key]),undefined,{numeric:true})):String(a[c.key]).localeCompare(String(b[c.key]),undefined,{numeric:true}))}
-function listHTML(v){const c=ENT[v],ce=can(v,'c');
+function listHTML(v){const c=ENT[v],ce=can(v,'c'),dv=!!(c.daily&&!st.pview),cols=dv?c.daily.cols:c.cols;
  return `<div class="head"><div><div class="crumb">${grpOf(v)}</div><h1>${esc(c.title)}</h1></div></div>
  <div class="pane">
   ${ce&&!c.noNew?'<button class="btn pri" data-act="new">+ New</button><span class="sep"></span>':''}
@@ -33,9 +33,9 @@ function listHTML(v){const c=ENT[v],ce=can(v,'c');
   ${st.pop?`<div class="pop" style="left:${c.imp&&ce?'150px':ce?'80px':'6px'}"><button class="btn" data-act="exp-xlsx">Excel workbook (.xlsx)</button>${c.imp?'<button class="btn" data-act="template">Blank import template</button>':''}</div>`:''}
   <input class="search" id="q" placeholder="Search ${esc(c.title.toLowerCase())}…" value="${esc(st.q)}" aria-label="Search">
  </div>
- <div class="tablewrap"><table><thead><tr>${c.cols.map(k=>`<th class="${NUMCOL.includes(k)||c.fields.find(f=>f.k===k)?.t==='num'?'num':''}">${esc(colLabel(c,k))}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="tablewrap"><table><thead><tr>${cols.map(k=>`<th class="${!dv&&(NUMCOL.includes(k)||c.fields.find(f=>f.k===k)?.t==='num')?'num':''}">${esc(dv?c.daily.labels[k]:colLabel(c,k))}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>
  ${c.imp&&ce?`<p class="hint">Import accepts Excel files (.xlsx / .xls). Use “Blank import template” for the exact column headings. ${c.txn?'Imported documents come in as Draft.':`Rows with an existing ${esc(colLabel(c,c.key))} are updated; new ones are added.`}</p>`:''}`}
-function fillRows(){const v=st.view,c=ENT[v],el=$('#rows');if(!el)return;const r=rowsFor(v);
+function fillRows(){const v=st.view,c=ENT[v],el=$('#rows');if(!el)return;if(c.daily&&!st.pview){punchDailyFill(c,el);return}const r=rowsFor(v);
  el.innerHTML=r.length?r.map(x=>`<tr class="click" data-open="${esc(sid(x[c.key]))}" tabindex="0">${c.cols.map(k=>cell(c,x,k)).join('')}</tr>`).join('')
  :`<tr><td colspan="${c.cols.length}" class="empty">${!ready&&mode!=='local'?'Loading…':st.q?'No records match your search.':`No ${esc(c.title.toLowerCase())} yet.${canEnt(v)?` Click “+ New”${c.imp?' or import from Excel':''} to add the first one.`:''}`}</td></tr>`}
 function grpOf(v){return NAV.find(([,it])=>it.some(([k])=>k===v))?.[0]||''}

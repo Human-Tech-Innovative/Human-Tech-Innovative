@@ -60,6 +60,19 @@ function outMin(p){const o=tmin(p.outTime);return o===0&&tmin(p.inTime)>0?null:o
 function punchDay(emp,d,P){const r=P?P[emp+'|'+d]:list('punches').filter(p=>p.emp===emp&&(normD(p.date)||p.date)===d);if(!r||!r.length)return null;
  const ins=r.map(p=>tmin(p.inTime)).filter(x=>x!=null),outs=r.map(outMin).filter(x=>x!=null);const i=ins.length?Math.min(...ins):null;let o=outs.length?Math.max(...outs):null;
  if(i!=null&&o!=null&&o<i)o+=1440;return {i,o,hrs:i!=null&&o!=null?(o-i)/60:0,miss:i==null||o==null}}
+/* Punch Data daily view: app punches are saved as separate In and Out rows, so group them per employee per date.
+   Status follows the same rule as the attendance register: no In or no Out means a miss punch. */
+function punchDaily(){const G={};for(const p of list('punches')){const d=normD(p.date)||p.date,k=p.emp+'|'+d;const g=(G[k]??={emp:p.emp,date:d,ins:[],outs:[],src:[],rem:[]});const i=tmin(p.inTime);if(i!=null)g.ins.push(i);const o=outMin(p);if(o!=null)g.outs.push(o);if(p.source&&!g.src.includes(p.source))g.src.push(p.source);if(p.remarks)g.rem.push(p.remarks)}
+ return Object.values(G).map(g=>{const i=g.ins.length?Math.min(...g.ins):null,o=g.outs.length?Math.max(...g.outs):null;const e=get('employees',g.emp)||{};return {...g,i,o,name:e.name||'',status:i==null&&o==null?'No punch':i==null?'Miss In':o==null?'Miss Out':'Complete'}})}
+function punchDailyFill(c,el){const q=st.q.toLowerCase().trim();
+ const rows=punchDaily().filter(g=>(!q||(g.emp+' '+g.name+' '+g.date+' '+g.status).toLowerCase().includes(q))&&(!st.pmiss||g.status!=='Complete'))
+  .sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(a.emp).localeCompare(String(b.emp),undefined,{numeric:true}));
+ const K={emp:g=>`<td class="code">${esc(g.emp)}</td>`,name:g=>`<td>${esc(g.name)}</td>`,date:g=>`<td>${esc(fmtD(g.date))}</td>`,
+  inTime:g=>`<td class="code">${g.i==null?'<span class="muted">—</span>':hhmm(g.i)}</td>`,outTime:g=>`<td class="code">${g.o==null?'<span class="muted">—</span>':hhmm(g.o)}</td>`,
+  source:g=>`<td>${esc(g.src.join(', ')||'—')}</td>`,
+  status:g=>`<td><span class="pill ${g.status==='Complete'?'p-good':g.status==='No punch'?'':'p-bad'}">${esc(g.status)}</span></td>`,
+  remarks:g=>`<td>${esc(g.rem.join('; '))}</td>`};
+ el.innerHTML=rows.length?rows.map(g=>`<tr>${c.daily.cols.map(k=>K[k](g)).join('')}</tr>`).join(''):`<tr><td colspan="${c.daily.cols.length}" class="empty">${st.pmiss?'No miss punches.':'No punch data yet.'}</td></tr>`}
 function attDay(e,d,ctx){if(e.doj&&d<e.doj)return {c:'',paid:0};if(e.dol&&d>e.dol)return {c:'',paid:0};if(d>today())return {c:'',paid:0};
  const sh=ctx.shift(e,d),pd=punchDay(e.code,d,ctx.P),hol=ctx.hol[d],wo=isWO(e,d),lv=ctx.lv(e.code,d),ot=otHours(e,d,sh,pd,!!(hol||wo),ctx);
  const late=!!(pd&&pd.i!=null&&pd.i>tmin(sh.start)+n(sh.grace))&&!ctx.LC?.has(e.code+'|'+d);let st=null;

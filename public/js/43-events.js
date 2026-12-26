@@ -67,6 +67,8 @@ async function viewClick(e,t){if(!t){if(st.pop){st.pop=false;render()}return}
  switch(a){
   case'new':openNew(v);break;
   case'pop':st.pop=!st.pop;render();break;
+  case'pview':st.pview=!st.pview;render();break;
+  case'pmiss':st.pmiss=!st.pmiss;render();break;
   case'exp-xlsx':render();exportList();break;case'template':render();exportTemplate();break;
   case'import':$('#fileIn').value='';$('#fileIn').click();break;
   case'close':if(draftDirty()){askLeave(leaveForm);break}leaveForm();break;
