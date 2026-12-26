@@ -12,7 +12,7 @@ const msel=(id,label,opts,ph,style='')=>{const sel=fsel(),txt=!sel.length?ph:sel
 const whSel=()=>msel('whf','Warehouse filter',list('warehouses').map(w=>[w.code,w.code+' · '+w.name]),'All warehouses','flex:0 1 200px;margin-left:auto');
 const repPane=(ph,extra='')=>`<div class="pane"><button class="btn" data-act="rep-xlsx">Export Excel</button>${extra}${whSel()}<input class="search" id="rq" placeholder="${ph}" value="${esc(st.q)}" style="margin-left:0" aria-label="Search"></div>`;
 // Stock on Hand: one row per item + supplier for the chosen month (all warehouses, or the one picked).
-const curMonth=()=>today().slice(0,7);
+const curMonth=()=>payMonthOf(today());
 const monthName=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'})};
 // QC hold → store moves only shift stock between warehouses; across all warehouses they are not real inward / issue.
 const INTERNAL_MOVES=new Set(['QC release','QC accepted','QC rejected','Transfer Out','Transfer In','Pallet Pick to WIP','Pallet Return to Store']);

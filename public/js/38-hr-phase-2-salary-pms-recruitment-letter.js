@@ -152,7 +152,7 @@ function orgChartHTML(){const E=list('employees').filter(e=>e.active!==false),co
 function rosterHTML(){st.month=st.month||curMonth();const m=st.month,days=monthDays(m),q=(st.q||'').toLowerCase().trim(),ce=can('roster','e')||can('roster','c'),
  E=list('employees').filter(e=>e.active!==false&&(!st.dfilt||e.dept===st.dfilt)&&(!q||(e.code+' '+e.name).toLowerCase().includes(q))).sort((a,b)=>String(a.code).localeCompare(String(b.code),undefined,{numeric:true}));
  const SH=list('shifts').filter(x=>x.active!==false),cell=(e,d)=>{const r=rosterOn(e.code,d);if(r)return {c:r,set:1};return {c:isWO(e,d)?'WO':(get('shifts',e.shift)?.code||'—'),set:0}};
- return `<div class="head"><div><div class="crumb">HR · Attendance & Leave</div><h1>Shift Schedule — ${esc(monthName(m))}</h1></div></div>
+ return `<div class="head"><div><div class="crumb">HR · Attendance & Leave</div><h1>Shift Schedule — ${esc(cycleLabel(m))}</h1></div></div>
  <div class="pane">${ce?`<button class="btn pri" data-act="ros-tpl">Download schedule (Excel)</button><button class="btn" data-act="ros-up">Upload schedule</button><input type="file" id="rosIn" accept=".xlsx,.xls" hidden>`:''}
  <label class="muted" for="mf3" style="margin-left:auto">Month</label><input type="month" id="mf3" class="search" style="flex:0 0 160px" value="${esc(m)}">
  <select class="search" id="dfilt" style="flex-basis:200px" aria-label="Department"><option value="">All departments</option>${list('departments').map(d=>`<option value="${esc(d.code)}" ${st.dfilt===d.code?'selected':''}>${esc(d.name)}</option>`).join('')}</select><input class="search" id="rq2" placeholder="Search employee…" value="${esc(st.q||'')}"></div>
@@ -190,7 +190,7 @@ function auditHTML(){if(!AL.f.from){AL.f.from=addDays(today(),-7);AL.f.to=today(
 function alDiff(a,b){const out=[],keys=[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].filter(k=>!['updatedAt','log','snap'].includes(k));
  for(const k of keys){const x=JSON.stringify(a?.[k]??''),y=JSON.stringify(b?.[k]??'');if(x!==y)out.push([k,a?.[k],b?.[k]])}return out}
 const alVal=v=>v&&typeof v==='object'&&v.levels?`Level ${Math.min(v.at+1,v.levels.length)} of ${v.levels.length}${v.hist?.length?' · last: '+v.hist.at(-1).act+(v.hist.at(-1).nm?' by '+v.hist.at(-1).nm:''):''}`:v==null||v===''?'—':typeof v==='object'?(Array.isArray(v)?`${v.length} line${v.length===1?'':'s'}`:JSON.stringify(v).slice(0,120)):String(v);
-function hrDashHTML(){const E=list('employees'),A=E.filter(e=>e.active!==false),t=today(),m=t.slice(0,7),y=t.slice(0,4),ctx=attCtx();
+function hrDashHTML(){const E=list('employees'),A=E.filter(e=>e.active!==false),t=today(),m=payMonthOf(t),y=t.slice(0,4),ctx=attCtx();
  const att=A.map(e=>attDay(e,t,ctx)),pres=att.filter(c=>['P','HD','MP','WO*','H*'].includes(c.c.split('/')[0])||c.c.startsWith('HD/')).length,onLv=att.filter(c=>c.leave).length;
  const out=list('eops').filter(x=>x.status==='Out').length,joined=E.filter(e=>String(e.doj||'').startsWith(m)),left=E.filter(e=>String(e.dol||'').startsWith(m)&&e.active===false),leftY=E.filter(e=>String(e.dol||'').startsWith(y)&&e.active===false).length;
  const pend=['lvapps','compoffs','eops','resigns','claims','mprs'].reduce((s,v)=>s+list(v).filter(d=>d.status==='Pending Approval').length,0);

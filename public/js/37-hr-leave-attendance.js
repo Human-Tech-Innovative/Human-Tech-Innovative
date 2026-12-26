@@ -2,7 +2,7 @@
 const dq=x=>String(+(+x||0).toFixed(2));
 const dayName=d=>WEEKDAYS[new Date(d+'T00:00:00Z').getUTCDay()];
 const hrAll=v=>isAdmin()||can(v,'a')||can('employees','e')||(['attreg','leavebal'].includes(v)&&can('lvapps','a'));
-const rosterOn=(emp,d)=>emp&&d?S.rosters?.[sid(emp+'@'+d.slice(0,7))]?.days?.[d.slice(8,10)]||'':'';
+const rosterOn=(emp,d)=>emp&&d?S.rosters?.[sid(emp+'@'+payMonthOf(d))]?.days?.[d.slice(8,10)]||'':'';
 const empShift=(e,d)=>(d&&rosterOn(e?.code,d)&&rosterOn(e?.code,d)!=='WO'&&get('shifts',rosterOn(e?.code,d)))||get('shifts',e?.shift)||list('shifts').filter(x=>x.active!==false)[0]||{start:company.shiftStart||'09:00',end:'17:30',grace:10,fullHrs:8,halfHrs:4};
 const isWO=(e,d)=>{const r=rosterOn(e?.code,d);if(r)return r==='WO';const w=e?.weeklyOff||company.weeklyOff||'Sunday';return w!=='None'&&dayName(d)===w};
 const holidayOn=d=>list('holidays').find(h=>h.date===d&&h.active!==false);
@@ -81,14 +81,21 @@ function attCtx(){const P={};for(const p of list('punches'))(P[p.emp+'|'+(normD(
  const CO=new Set(list('compoffs').filter(c=>!['Rejected','Cancelled'].includes(c.status)).map(c=>c.emp+'|'+c.workDate));
  const LC=new Set(list('eops').filter(x=>x.type==='Late Coming'&&['Approved','Completed'].includes(x.status)).map(x=>x.emp+'|'+x.date));
  return {P,hol,CO,LC,shift:empShift,lv:(emp,d)=>(L[emp]||[]).find(a=>a.from<=d&&a.to>=d&&lvCount(a,d))}}
-const monthDays=m=>{const [y,mo]=m.split('-').map(Number),k=new Date(Date.UTC(y,mo,0)).getUTCDate();return Array.from({length:k},(_,i)=>`${m}-${String(i+1).padStart(2,'0')}`)};
+// Payroll cycle: pay month M runs from the cycle start day of the previous month to the day before it in M.
+// Company Profile → Payroll cycle (default 26): 26 → 26 Dec to 25 Jan for pay month Jan. 1 = calendar month.
+const payStartDay=()=>{const v=parseInt(company?.payStart,10);return v>=1&&v<=28?v:26};
+const monthDays=m=>{const [y,mo]=m.split('-').map(Number),s=payStartDay(),a=s===1?Date.UTC(y,mo-1,1):Date.UTC(y,mo-2,s),b=s===1?Date.UTC(y,mo,0):Date.UTC(y,mo-1,s-1),out=[];for(let t=a;t<=b;t+=864e5)out.push(new Date(t).toISOString().slice(0,10));return out};
+const cycleLabel=m=>{const dd=monthDays(m);return dd.length?fmtD(dd[0])+' to '+fmtD(dd.at(-1)):''};
+// Pay month of a date (YYYY-MM-DD): on or after the cycle start day, the date belongs to the next month's cycle
+const payMonthOf=iso=>{const s=payStartDay(),[y,mo,dd]=String(iso).split('-').map(Number);const k=s>1&&dd>=s?mo+1:mo;return new Date(Date.UTC(y,k-1,1)).toISOString().slice(0,7)};
+const shiftMonth=(m,k)=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo-1+k,1)).toISOString().slice(0,7)};
 const ATT_CLS={P:'a-p',HD:'a-hd',A:'a-a',MP:'a-mp',WO:'a-wo','WO*':'a-wow',H:'a-h','H*':'a-hw'};
 function attRows(month,dept,q,every){const ctx=attCtx(),days=monthDays(month),me0=myEmp(),all=every||hrAll('attreg');
  return list('employees').filter(e=>(all||e.code===me0)&&(!dept||e.dept===dept)&&(!q||(e.code+' '+e.name).toLowerCase().includes(q))&&!(e.doj&&e.doj>days.at(-1))&&!(e.dol&&e.dol<days[0]))
   .sort((a,b)=>String(a.code).localeCompare(String(b.code),undefined,{numeric:true})).map(e=>{const cells=days.map(d=>attDay(e,d,ctx)),t={P:0,HD:0,A:0,L:0,WO:0,H:0,MP:0,late:0,paid:0,ot:0};
    for(const c of cells){if(!c.c)continue;const k=c.c.split('/')[0].replace('*','');if(c.leave)t.L+=c.leave;if(c.leave===0.5)t[k==='HD'?'P':'A']+=0.5;else if(k in t&&!c.leave)t[k]++;if(c.late)t.late++;t.ot+=c.ot||0;t.paid+=c.paid||0}return {e,cells,t}})}
 function attRegHTML(){st.month=st.month||curMonth();const r=attRows(st.month,st.dfilt||'',(st.q||'').toLowerCase().trim()),days=monthDays(st.month);
- return `<div class="head"><div><div class="crumb">HR</div><h1>Attendance Register — ${esc(monthName(st.month))}</h1></div></div>
+ return `<div class="head"><div><div class="crumb">HR</div><h1>Attendance Register — ${esc(cycleLabel(st.month))}</h1></div></div>
  <div class="pane"><button class="btn" data-act="att-xlsx">Export Excel</button><label class="muted" for="mf2" style="margin-left:auto">Month</label><input type="month" id="mf2" class="search" style="flex:0 0 160px" value="${esc(st.month)}" max="${curMonth()}">
  <select class="search" id="dfilt" style="flex-basis:200px" aria-label="Department"><option value="">All departments</option>${list('departments').map(d=>`<option value="${esc(d.code)}" ${st.dfilt===d.code?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
  <input class="search" id="rq2" placeholder="Search employee…" value="${esc(st.q||'')}"></div>
