@@ -8,6 +8,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.classList?.contains
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)withBusy(()=>importFile(f),'Reading file…')});
 $('#modal').addEventListener('click',e=>{if(BUSY.n){e.preventDefault();e.stopPropagation();return}const a=e.target.closest('[data-act]')?.dataset.act;if(a)withBusy(()=>modalClick(e),busyMsgFor(a));else modalClick(e)});
 async function modalClick(e){const a=e.target.closest('[data-act]')?.dataset.act;if(e.target.id==='modal'||a==='mclose')mclose();
+ if(a==='pregsave'){await punchRegulSave();return}
  if(a==='doleave'){const go=OV.go;OV.go=null;$('#modal').hidden=true;go&&go();ovSync();return}
  if(a==='dodelete'){const v=st.view,c=ENT[v],k=st.draft[c.key];mclose();try{if(c.txn&&R.canDelete(me.roles)){for(const [id,e] of Object.entries(S.ledger||{}))if(e&&e.ref===k)await del('ledger',id)}await del(v,sid(k));toast(`${k} deleted`);st.draft=null;render()}catch(e){}}
  if(a==='doreset'){const id=e.target.closest('[data-uid]').dataset.uid,pw=$('#rpw').value;if(pw.length<8){toast('Password must be at least 8 characters.',1);return}
@@ -68,6 +69,8 @@ async function viewClick(e,t){if(!t){if(st.pop){st.pop=false;render()}return}
   case'new':openNew(v);break;
   case'pop':st.pop=!st.pop;render();break;
   case'pview':st.pview=!st.pview;render();break;
+  case'pregul':punchRegulModal(t.dataset.emp,t.dataset.date,t.dataset.st);break;
+
   case'pmiss':st.pmiss=!st.pmiss;render();break;
   case'exp-xlsx':render();exportList();break;case'template':render();exportTemplate();break;
   case'import':$('#fileIn').value='';$('#fileIn').click();break;

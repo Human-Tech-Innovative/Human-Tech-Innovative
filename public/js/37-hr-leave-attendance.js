@@ -64,13 +64,26 @@ function punchDay(emp,d,P){const r=P?P[emp+'|'+d]:list('punches').filter(p=>p.em
    Status follows the same rule as the attendance register: no In or no Out means a miss punch. */
 function punchDaily(){const G={};for(const p of list('punches')){const d=normD(p.date)||p.date,k=p.emp+'|'+d;const g=(G[k]??={emp:p.emp,date:d,ins:[],outs:[],src:[],rem:[]});const i=tmin(p.inTime);if(i!=null)g.ins.push(i);const o=outMin(p);if(o!=null)g.outs.push(o);if(p.source&&!g.src.includes(p.source))g.src.push(p.source);if(p.remarks)g.rem.push(p.remarks)}
  return Object.values(G).map(g=>{const i=g.ins.length?Math.min(...g.ins):null,o=g.outs.length?Math.max(...g.outs):null;const e=get('employees',g.emp)||{};return {...g,i,o,name:e.name||'',status:i==null&&o==null?'No punch':i==null?'Miss In':o==null?'Miss Out':'Complete'}})}
+// Regularise a miss punch: HR enters the missing In / Out time with a reason; saved as a 'Regularised' punch entry
+function punchRegulModal(emp,date,status){if(!can('punches','c')){toast('Only HR can regularise a punch.',1);return}
+ st.preg={emp,date};const e=get('employees',emp)||{};const needIn=status==='Miss In'||status==='No punch',needOut=status==='Miss Out'||status==='No punch';
+ modal(`<h2>Regularise punch — ${esc(e.name||emp)}</h2><p class="muted">${esc(fmtD(date))} · ${esc(status)}. Enter the missing time. It is saved as a Regularised punch entry, with the reason in Remarks.</p>
+ <div class="fgrid">${needIn?`<div class="fld"><label for="pg-in">In Time</label><input type="time" id="pg-in"></div>`:''}${needOut?`<div class="fld"><label for="pg-out">Out Time</label><input type="time" id="pg-out"></div>`:''}<div class="fld" style="grid-column:1/-1"><label for="pg-why">Reason</label><input id="pg-why" placeholder="e.g. Forgot to punch out; approved by supervisor"></div></div>
+ <div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" data-act="pregsave">Save</button></div>`)}
+async function punchRegulSave(){const g=st.preg||{},inT=document.getElementById('pg-in')?.value||'',outT=document.getElementById('pg-out')?.value||'',why=(document.getElementById('pg-why')?.value||'').trim();
+ if(!g.emp){toast('Open Regularise from a miss punch row.',1);return}
+ if(!inT&&!outT){toast('Enter the missing In or Out time.',1);return}
+ if(!why){toast('Enter the reason.',1);return}
+ if(inT&&outT&&outT<=inT){toast('Out time must be after In time.',1);return}
+ const hms=new Date().toTimeString().slice(0,8).replace(/:/g,''),id=`RG-${g.emp}-${g.date}-${hms}`;
+ try{await put('punches',sid(id),{id,emp:g.emp,date:g.date,inTime:inT,outTime:outT,source:'Regularised',remarks:'Regularised: '+why},1);st.preg=null;mclose();toast('Punch regularised');render()}catch(x){toast(x.message,1)}}
 function punchDailyFill(c,el){const q=st.q.toLowerCase().trim();
  const rows=punchDaily().filter(g=>(!q||(g.emp+' '+g.name+' '+g.date+' '+g.status).toLowerCase().includes(q))&&(!st.pmiss||g.status!=='Complete'))
   .sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(a.emp).localeCompare(String(b.emp),undefined,{numeric:true}));
  const K={emp:g=>`<td class="code">${esc(g.emp)}</td>`,name:g=>`<td>${esc(g.name)}</td>`,date:g=>`<td>${esc(fmtD(g.date))}</td>`,
   inTime:g=>`<td class="code">${g.i==null?'<span class="muted">—</span>':hhmm(g.i)}</td>`,outTime:g=>`<td class="code">${g.o==null?'<span class="muted">—</span>':hhmm(g.o)}</td>`,
   source:g=>`<td>${esc(g.src.join(', ')||'—')}</td>`,
-  status:g=>`<td><span class="pill ${g.status==='Complete'?'p-good':g.status==='No punch'?'':'p-bad'}">${esc(g.status)}</span></td>`,
+  status:g=>`<td><span class="pill ${g.status==='Complete'?'p-good':g.status==='No punch'?'':'p-bad'}">${esc(g.status)}</span>${g.status!=='Complete'&&can('punches','c')?` <button class="btn" data-act="pregul" data-emp="${esc(g.emp)}" data-date="${esc(g.date)}" data-st="${esc(g.status)}">Regularise</button>`:''}</td>`,
   remarks:g=>`<td>${esc(g.rem.join('; '))}</td>`};
  el.innerHTML=rows.length?rows.map(g=>`<tr>${c.daily.cols.map(k=>K[k](g)).join('')}</tr>`).join(''):`<tr><td colspan="${c.daily.cols.length}" class="empty">${st.pmiss?'No miss punches.':'No punch data yet.'}</td></tr>`}
 function attDay(e,d,ctx){if(e.doj&&d<e.doj)return {c:'',paid:0};if(e.dol&&d>e.dol)return {c:'',paid:0};if(d>today())return {c:'',paid:0};
