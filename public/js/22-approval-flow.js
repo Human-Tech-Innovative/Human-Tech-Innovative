@@ -1,13 +1,14 @@
 /* ---------- approval flow ---------- */
 // Documents that need approval: which statuses can be submitted, and the action that runs when the last level approves.
-const APPR_DOCS={prs:{draft:['Draft','Rejected'],final:'approve'},mrs:{draft:['Draft','Rejected'],final:'approve'},mtrs:{draft:['Draft','Rejected'],final:'approve'},lvapps:{draft:['Draft','Rejected'],final:'approve'},claims:{draft:['Draft','Rejected'],final:'approve'},mprs:{draft:['Draft','Rejected'],final:'approve'},compoffs:{draft:['Draft','Rejected'],final:'approve'},eops:{draft:['Draft','Rejected'],final:'approve'},resigns:{draft:['Draft','Rejected'],final:'approve'},pos:{draft:['Draft','Rejected'],final:'approve'},
+const APPR_DOCS={punchreqs:{draft:['Draft','Rejected'],final:'approve'},prs:{draft:['Draft','Rejected'],final:'approve'},mrs:{draft:['Draft','Rejected'],final:'approve'},mtrs:{draft:['Draft','Rejected'],final:'approve'},lvapps:{draft:['Draft','Rejected'],final:'approve'},claims:{draft:['Draft','Rejected'],final:'approve'},mprs:{draft:['Draft','Rejected'],final:'approve'},compoffs:{draft:['Draft','Rejected'],final:'approve'},eops:{draft:['Draft','Rejected'],final:'approve'},resigns:{draft:['Draft','Rejected'],final:'approve'},pos:{draft:['Draft','Rejected'],final:'approve'},
  sos:{draft:['Draft','Rejected'],final:'confirm'},prods:{draft:['Created','Rejected'],final:'release'},journals:{draft:['Draft','Rejected'],final:'post'},
  gatepasses:{draft:['Draft','Rejected'],final:'approve'},sinv:{draft:['Draft','Rejected'],final:'post'},pinv:{draft:['Draft','Rejected'],final:'post'}};
-const APPR_LABEL={rgprets:'RGP return',prs:'Purchase requisition',mrs:'Material request',pos:'Purchase order',prods:'Production order',sos:'Sales order',journals:'Stock journal',gatepasses:'Material gate pass',sinv:'Sales invoice',pinv:'Purchase invoice',mtrs:'Transfer request',claims:'Insurance claim',mprs:'Manpower requisition',lvapps:'Leave application',compoffs:'Comp-off',eops:'Employee gate pass',resigns:'Resignation'};
+const APPR_LABEL={punchreqs:'Miss punch request',rgprets:'RGP return',prs:'Purchase requisition',mrs:'Material request',pos:'Purchase order',prods:'Production order',sos:'Sales order',journals:'Stock journal',gatepasses:'Material gate pass',sinv:'Sales invoice',pinv:'Purchase invoice',mtrs:'Transfer request',claims:'Insurance claim',mprs:'Manpower requisition',lvapps:'Leave application',compoffs:'Comp-off',eops:'Employee gate pass',resigns:'Resignation'};
 const HAS_VALUE=['prs','pos','sos','sinv','pinv'];
 let APPROVALS={};
 // Leave & comp-off: reporting manager → HR Manager (final), until the Admin changes it in Setup → Approval Flow
-const DEF_FLOWS={lvapps:{on:true,levels:[{name:'Reporting manager',type:'manager'},{name:'HR Manager (final)',type:'role',role:'HR Manager'}]},
+// Miss punch beyond the monthly limit: reporting manager, then HR Manager. The punch time is applied only after final approval.
+const DEF_FLOWS={punchreqs:{on:true,levels:[{name:'Reporting manager',type:'manager'},{name:'HR Manager (final)',type:'role',role:'HR Manager'}]},lvapps:{on:true,levels:[{name:'Reporting manager',type:'manager'},{name:'HR Manager (final)',type:'role',role:'HR Manager'}]},
  compoffs:{on:true,levels:[{name:'Reporting manager',type:'manager'},{name:'HR Manager (final)',type:'role',role:'HR Manager'}]},
  eops:{on:true,levels:[{name:'Reporting manager (HOD)',type:'manager'},{name:'HR Manager (final)',type:'role',role:'HR Manager'}]}};
 const apprCfg=v=>APPROVALS[v]||DEF_FLOWS[v]||null;
@@ -412,6 +413,8 @@ wfFor=function(v,d){const l=_wfFor0(v,d);return TXPRINT[v]&&d.no?[...l,['txprint
 /* ---------- ex-bond clearance: duty paid on bonded stock → stock leaves the bond, duty is recorded against the original BOE ---------- */
 // Duty per unit that the BOE charges for an item (customs, plus IGST and cess when they are not claimed as credit)
 function boeDutyPerUnit(b,item){const c=boeCalc(b),R=c.rows.filter(r=>r.item===item);const q=R.reduce((t,r)=>t+r.qty,0);const duty=R.reduce((t,r)=>t+r.customs+(c.itc?0:r.igst+r.cess),0);return q?duty/q:0}
+ACT.punchreqs={approve:async d=>{if(!d.inTime&&!d.outTime)fail('No In or Out time to apply.');const id=`PRA-${d.no}`;
+ await put('punches',sid(id),{id,emp:d.emp,date:d.date,inTime:d.inTime||'',outTime:d.outTime||'',source:'Regularised',remarks:'Approved miss punch '+d.no+(d.reason?' — '+d.reason:'')},1);d.status='Approved';d.approvedBy=me.id}};
 ACT.exbonds={post:async d=>{
  const b=get('boes',d.boe);if(!b)fail('Select the original Bill of Entry.');if(b.status!=='Final')fail(`${b.boeNo} is not final yet.`);
  if(b.boeType!=='Into Bond (Warehousing)')fail(`${b.boeNo} is not an Into Bond BOE, so there is no ex-bond clearance for it.`);

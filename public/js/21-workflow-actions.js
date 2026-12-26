@@ -13,6 +13,7 @@ const WF={
  candidates:d=>[['Selected','Offered'].includes(d.stage)&&['offerltr','Make offer letter','x:letters'],d.stage==='Joined'&&!d.empCode&&['mkemp','Create employee','c']],
  inductions:d=>[d.status==='Draft'&&['start','Start induction','p'],['Draft','In Progress'].includes(d.status)&&['complete','Complete induction','p']],
  letters:d=>[['genltr','Fill from template','c'],['prnltr','Print / save as PDF','v']],
+  punchreqs:d=>[['Draft','Rejected'].includes(d.status)&&['submit','Submit for approval','c'],d.status==='Pending Approval'&&['approve','Approve','a'],d.status==='Pending Approval'&&['reject','Reject','a']],
  lvapps:d=>[['Draft','Rejected'].includes(d.status)&&['submit','Submit for approval','c'],d.status==='Pending Approval'&&['approve','Approve','a'],d.status==='Pending Approval'&&['reject','Reject','a'],d.status==='Approved'&&['cancel','Cancel leave','a']],
  compoffs:d=>[['Draft','Rejected'].includes(d.status)&&['submit','Submit for approval','c'],d.status==='Pending Approval'&&['approve','Approve','a'],d.status==='Pending Approval'&&['reject','Reject','a']],
  eops:d=>[['Draft','Rejected'].includes(d.status)&&['submit','Submit for approval','c'],d.status==='Pending Approval'&&['approve','Approve','a'],d.status==='Pending Approval'&&['reject','Reject','a'],

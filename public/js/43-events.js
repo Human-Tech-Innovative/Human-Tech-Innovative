@@ -69,6 +69,7 @@ async function viewClick(e,t){if(!t){if(st.pop){st.pop=false;render()}return}
   case'new':openNew(v);break;
   case'pop':st.pop=!st.pop;render();break;
   case'pview':st.pview=!st.pview;render();break;
+  case'pmproc':await processMissPunches();break;
   case'pregul':punchRegulModal(t.dataset.emp,t.dataset.date,t.dataset.st);break;
 
   case'pmiss':st.pmiss=!st.pmiss;render();break;

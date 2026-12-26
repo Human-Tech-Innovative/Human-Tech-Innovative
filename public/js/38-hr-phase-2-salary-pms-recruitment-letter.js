@@ -193,7 +193,7 @@ const alVal=v=>v&&typeof v==='object'&&v.levels?`Level ${Math.min(v.at+1,v.level
 function hrDashHTML(){const E=list('employees'),A=E.filter(e=>e.active!==false),t=today(),m=payMonthOf(t),y=t.slice(0,4),ctx=attCtx();
  const att=A.map(e=>attDay(e,t,ctx)),pres=att.filter(c=>['P','HD','MP','WO*','H*'].includes(c.c.split('/')[0])||c.c.startsWith('HD/')).length,onLv=att.filter(c=>c.leave).length;
  const out=list('eops').filter(x=>x.status==='Out').length,joined=E.filter(e=>String(e.doj||'').startsWith(m)),left=E.filter(e=>String(e.dol||'').startsWith(m)&&e.active===false),leftY=E.filter(e=>String(e.dol||'').startsWith(y)&&e.active===false).length;
- const pend=['lvapps','compoffs','eops','resigns','claims','mprs'].reduce((s,v)=>s+list(v).filter(d=>d.status==='Pending Approval').length,0);
+ const pend=['lvapps','punchreqs','compoffs','eops','resigns','claims','mprs'].reduce((s,v)=>s+list(v).filter(d=>d.status==='Pending Approval').length,0);
  const open=list('mprs').filter(x=>x.status==='Approved').reduce((s,x)=>s+Math.max(0,n(x.positions)-list('candidates').filter(c=>c.mpr===x.no&&c.stage==='Joined').length),0);
  const pr=list('payruns').filter(r=>['Processed','Paid'].includes(r.status)).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0];
  const prNet=pr?(pr.lines||[]).reduce((s,l)=>s+payCalc(l).net,0):0;
@@ -230,7 +230,7 @@ const HUB_IC={people:'<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 
 const hubIc=k=>`<svg class="hic" viewBox="0 0 24 24" aria-hidden="true">${HUB_IC[k]}</svg>`;
 function nextOcc(md){const t=today(),y=+t.slice(0,4);let d=`${y}-${md}`;if(md==='02-29'&&!(y%4===0&&(y%100||y%400===0)))d=`${y}-02-28`;if(d<t)d=`${y+1}-${md==='02-29'?'02-28':md}`;return d}
 function myApprovals(){return Object.keys(APPR_DOCS).flatMap(v=>list(v).filter(d=>flowOn(v)&&d.appr?(d.status==='Pending Approval'&&canApproveNow(v,d))
-  :canAppr(v)&&(['prs','mrs','mtrs','lvapps','compoffs','eops','resigns','claims','mprs'].includes(v)?d.status==='Pending Approval':d.status===APPR_DOCS[v].draft[0])).map(d=>({v,l:APPR_LABEL[v],d})))}
+  :canAppr(v)&&(['prs','mrs','mtrs','lvapps','punchreqs','compoffs','eops','resigns','claims','mprs'].includes(v)?d.status==='Pending Approval':d.status===APPR_DOCS[v].draft[0])).map(d=>({v,l:APPR_LABEL[v],d})))}
 // next self punch for today: Out if the latest time of the day (manual, machine or app entry) is an In, else In
 // 'in' = no punch yet today, 'out' = punched in and still open, 'done' = a punch has happened and the day is closed (no button)
 function selfPunchNext(code,d){let last=-1,next='in',any=false;for(const p of list('punches')){if(p.emp!==code||(normD(p.date)||p.date)!==d)continue;
