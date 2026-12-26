@@ -31,7 +31,7 @@
     ['journals', 'Inventory', 'Stock Journal', 'vceda'],
     ['hrdash', 'HR', 'HR Dashboard', 'v'], ['orgchart', 'HR', 'Organization Chart', 'v'], ['notices', 'HR', 'Circulars, News & Policies', 'vced'],
     ['employees', 'HR', 'Employees', 'vced'], ['grades', 'HR', 'Grade Master', 'vced'], ['shifts', 'HR', 'Shifts', 'vced'], ['holidays', 'HR', 'Holidays', 'vced'], ['leavetypes', 'HR', 'Leave Types', 'vced'],
-    ['roster', 'HR', 'Shift Schedule', 'vce'], ['punches', 'HR', 'Punch Data', 'vced'], ['attreg', 'HR', 'Attendance Register', 'v'], ['lvapps', 'HR', 'Leave Applications', 'vceda'], ['compoffs', 'HR', 'Comp-Off', 'vceda'],
+    ['roster', 'HR', 'Shift Schedule', 'vce'], ['punches', 'HR', 'Punch Data', 'vced'], ['attreg', 'HR', 'Attendance Register', 'v'], ['lvapps', 'HR', 'Leave Applications', 'vceda'], ['punchreqs', 'HR', 'Miss Punch Requests', 'vceda'], ['compoffs', 'HR', 'Comp-Off', 'vceda'],
     ['leavebal', 'HR', 'Leave Balance', 'v'], ['eops', 'HR', 'Employee Gate Pass', 'vcedap'], ['resigns', 'HR', 'Resignation & Exit', 'vcedap'],
     ['saltpls', 'HR', 'Salary Templates', 'vced'], ['ctcs', 'HR', 'Salary Structure (CTC)', 'vced'], ['payruns', 'HR', 'Payroll', 'vcedap'], ['payslips', 'HR', 'Salary Slip', 'v'], ['appraisals', 'HR', 'Performance Review (PMS)', 'vcedap'],
     ['mprs', 'HR', 'Manpower Requisition', 'vcedap'], ['candidates', 'HR', 'Candidates', 'vced'], ['letters', 'HR', 'HR Letters', 'vced'], ['inductions', 'HR', 'Induction', 'vcedp'],
@@ -75,7 +75,7 @@
       qcs: 'vep', items: 'v', itemtypes: 'v', suppliers: 'v', supcodes: 'v', grns: 'v', prods: 'v', mrs: 'vce', prs: 'vce', stock: 'v', batches: 'v', expiry: 'v', ledger: 'v' } },
     'Security Guard': { desc: 'Checks material gate passes and marks gate out / gate in', perms: { gatepasses: 'vp', rgprets: 'v', gpdash: 'v' } },
     'HR Manager': { desc: 'Full HR: employees, attendance, leave and exit; approves leave, comp-off, gate pass and resignation', perms: {
-      departments: 'vce', employees: 'vce', grades: 'vce', roster: 'vce', shifts: 'vce', holidays: 'vce', leavetypes: 'vce', punches: 'vce', attreg: 'v', lvapps: 'vcea', compoffs: 'vcea', leavebal: 'v', eops: 'vceap', resigns: 'vceap',
+      departments: 'vce', employees: 'vce', grades: 'vce', roster: 'vce', shifts: 'vce', holidays: 'vce', leavetypes: 'vce', punches: 'vce', attreg: 'v', lvapps: 'vcea', punchreqs: 'vcea', compoffs: 'vcea', leavebal: 'v', eops: 'vceap', resigns: 'vceap',
       hrdash: 'v', orgchart: 'v', notices: 'vce', saltpls: 'vce', ctcs: 'vce', payruns: 'vceap', payslips: 'v', appraisals: 'vceap', mprs: 'vceap', candidates: 'vce', letters: 'vce', inductions: 'vcep', meals: 'vce', canteen: 'vce', insurances: 'vce', claims: 'vceap' } },
     'HR Executive': { desc: 'Maintains employees and punch data, completes exit clearance', perms: {
       departments: 'v', employees: 'vce', grades: 'vce', roster: 'vce', shifts: 'v', holidays: 'vce', leavetypes: 'v', punches: 'vce', attreg: 'v', lvapps: 'vce', compoffs: 'vce', leavebal: 'v', eops: 'vcep', resigns: 'vcep',
@@ -142,7 +142,7 @@
   const WRITE_ACTS = ['c', 'e', 'd', 'a', 'p'];
   // Every data collection the server stores.
   const COLLECTIONS = Object.fromEntries(['items', 'itemtypes', 'boms', 'routings', 'suppliers', 'supcodes', 'customers', 'departments', 'employees', 'warehouses', 'bins', 'pallets', 'lpnpicks', 'workcenters', 'uoms',
-    'prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'settings', 'shifts', 'holidays', 'leavetypes', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'grades', 'rosters', 'saltpls', 'notices', 'ctcs', 'payruns', 'appraisals', 'meals', 'canteen', 'insurances', 'claims', 'mprs', 'candidates', 'inductions', 'letters'].map(c => [c, true]));
+    'prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'ledger', 'settings', 'shifts', 'holidays', 'leavetypes', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'grades', 'rosters', 'saltpls', 'notices', 'ctcs', 'payruns', 'appraisals', 'meals', 'canteen', 'insurances', 'claims', 'mprs', 'candidates', 'inductions', 'letters', 'punchreqs'].map(c => [c, true]));
 
   // Transaction data (cleared by "Reset all transactions"); masters, setup, users and settings are kept.
   const TXN_COLLECTIONS = ['prs', 'pos', 'grns', 'boes', 'exbonds', 'pinv', 'mrs', 'mins', 'mrets', 'mtrs', 'mtns', 'gatepasses', 'rgprets', 'qcs', 'prods', 'sos', 'dispatches', 'sinv', 'journals', 'pallets', 'lpnpicks', 'ledger', 'punches', 'lvapps', 'compoffs', 'eops', 'resigns', 'payruns', 'appraisals', 'canteen', 'claims', 'mprs', 'candidates', 'inductions', 'letters'];
